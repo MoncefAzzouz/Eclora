@@ -17,3 +17,14 @@ changes; Next Image delivers responsive sizes to visitors.
 
 All source product and campaign reference images remain unchanged. The page
 images are editable through **Paramètres → Pages du site**.
+
+## Launch countdown curtains — 22 November 2026
+
+Generated with the built-in image generation tool from the approved surprise
+countdown mockup. The asset contains only the orange satin edges and white
+background; the website renders the official supplied logo, copy and live timer
+as real elements. No product images are included.
+
+- Original: [eclora-launch-curtains-v1.png](eclora-launch-curtains-v1.png)
+- Web asset: [eclora-launch-curtains-v1.webp](../../front-end/public/images/eclora-launch-curtains-v1.webp), WebP quality 86, 40 KB.
+- Exact final prompt: [launch-curtains-prompt.json](launch-curtains-prompt.json)

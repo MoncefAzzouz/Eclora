@@ -1,0 +1,7 @@
+{
+  "mode": "built-in image_gen",
+  "reference_role": "approved countdown mockup; retain satin only",
+  "prompt": "Edit the supplied approved Eclora coming-soon website mockup into its clean production BACKGROUND IMAGE ONLY. Preserve the orange satin curtains framing the extreme left and right edges, their photorealistic silk folds, bright orange-to-golden color and luxurious lighting. Preserve a PURE WHITE #ffffff center across at least the middle 72 percent of the image, suitable for overlaying real HTML interface content. REMOVE absolutely ALL text, all letters, every word, the logo, the countdown digits, timer cards, borders, calendar icon, footer copyright, decorative line, shadows of deleted UI, any remnants of the interface. The result is ONLY the full-bleed left and right rich orange satin curtain edges on clean flat white, no products, no objects, no words, no logos, no typography, no interface. Reconstruct the pure white background perfectly where UI was removed. Landscape approximately 1536x1024. Curtains can extend slightly inward at the top corners, with the center fully open; all the central content space remains completely empty pure white. This asset will be used behind real responsive website text. Do not include any watermark.",
+  "original": "eclora-launch-curtains-v1.png",
+  "web_asset": "../../front-end/public/images/eclora-launch-curtains-v1.webp"
+}

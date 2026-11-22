@@ -12,6 +12,28 @@ Eclora/
 
 ## Start everything
 
+### Surprise reveal — 5 December 2026
+
+Until **5 December 2026 at 00:00 Africa/Algiers** (4 December at 23:00 UTC),
+the public website shows a full-page countdown. Next.js Proxy also gates direct
+category, product, account and checkout links. Public `/api/shop/*` requests return
+503 with a launch date and no-store headers, while `/admin`, admin APIs, uploads
+and `/api/health` remain available. `/api/launch` supplies the server clock.
+
+The page and API check the cutoff on every request, so reopening needs no cron
+job, deployment or restart. Open countdown tabs check the server and reload the
+homepage once the shop opens. There is no visitor bypass parameter or cookie.
+
+The original supplied logo is `front-end/public/images/Eclora Horizontal.svg`;
+the page crops its extra canvas with CSS without changing the SVG. The curtain
+artwork and generation prompt are documented in `output/imagegen/README.md`.
+
+`STOREFRONT_LAUNCH_AT` optionally overrides the cutoff for local tests. If used,
+set the same ISO date on **both** Next.js and the backend. An invalid value falls
+back to the December opening date. Run `npm test` in `backend` and
+`node ../backend/node_modules/tsx/dist/cli.mjs --test tests/storefront-launch.test.ts`
+in `front-end` to verify the gate and exact reopening boundary.
+
 ```bash
 # 1. Database + pgAdmin (needs Docker Desktop running)
 docker compose up -d
