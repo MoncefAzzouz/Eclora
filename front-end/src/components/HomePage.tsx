@@ -49,40 +49,16 @@ export default function HomePage({ initialData }: { initialData: HomePayload | n
       <CategoryNav />
 
       <main className="flex-1 pb-12">
-        <HeroBanner onDiscover={scrollToProducts} banners={data?.banners.hero} />
-        <PromoGrid onDiscover={scrollToProducts} banners={data?.banners.dual} />
-
+        {error && <p className="px-4 py-10 text-sm text-red-700">{error}</p>}
+        {loading && <p className="px-4 py-16 text-sm text-neutral-500">Chargement de la boutique...</p>}
         <div id="produits">
-          {error && (
-            <p className="max-w-7xl mx-auto px-4 py-10 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl my-6">
-              {error} — vérifiez que le serveur (backend) est démarré.
-            </p>
-          )}
-          {loading && <p className="max-w-7xl mx-auto px-4 py-16 text-sm text-neutral-500">Chargement de la boutique...</p>}
-
-          {sections.slice(0, 1).map((section) => (
-            <ProductCarousel
-              key={section.id}
-              title={section.title}
-              products={section.products}
-              wishlist={wishlist}
-              onToggleWishlist={toggleWishlist}
-              onOpenQuickView={setQuickViewProduct}
-            />
-          ))}
-
-          {sections.length > 0 && <MiddleBanner onDiscover={scrollToProducts} banners={data?.banners.middle} />}
-
-          {sections.slice(1).map((section) => (
-            <ProductCarousel
-              key={section.id}
-              title={section.title}
-              products={section.products}
-              wishlist={wishlist}
-              onToggleWishlist={toggleWishlist}
-              onOpenQuickView={setQuickViewProduct}
-            />
-          ))}
+          {(data?.layout ?? ['hero', 'dual', ...sections.slice(0, 1).map(s => `section:${s.id}`), 'middle', ...sections.slice(1).map(s => `section:${s.id}`)]).map(key => {
+            if (key === 'hero') return <HeroBanner key={key} onDiscover={scrollToProducts} banners={data?.banners.hero} />;
+            if (key === 'dual') return <PromoGrid key={key} onDiscover={scrollToProducts} banners={data?.banners.dual} />;
+            if (key === 'middle') return <MiddleBanner key={key} onDiscover={scrollToProducts} banners={data?.banners.middle} />;
+            const section = sections.find(s => `section:${s.id}` === key);
+            return section ? <ProductCarousel key={key} title={section.title} products={section.products} wishlist={wishlist} onToggleWishlist={toggleWishlist} onOpenQuickView={setQuickViewProduct} /> : null;
+          })}
         </div>
 
         <TrustBar />

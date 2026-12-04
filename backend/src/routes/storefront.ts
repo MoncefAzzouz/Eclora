@@ -1,3 +1,4 @@
+import { homeLayout } from '../lib/home-layout.js';
 // Public API for the customer site. No authentication: anyone can browse and
 // order as a guest. Prices, shipping and discounts are always recomputed here —
 // whatever the browser sends is treated as a request, not as fact.
@@ -113,6 +114,7 @@ shopRouter.get(
     ]);
 
     res.json({
+      layout: homeLayout(settings.pages, sections.map(s => s.id)),
       banners: {
         hero: banners.filter((b) => b.placement === 'HERO').map(s.banner),
         dual: banners.filter((b) => b.placement === 'PROMO_DUAL').map(s.banner),

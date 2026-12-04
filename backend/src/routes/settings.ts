@@ -109,7 +109,7 @@ settingsRouter.put('/pages', requireRole(...MANAGERS), handler(async (req, res) 
   const pageContact = { ...input.pages.contact };
   // An older page-editor tab must not replace numbers saved from Messages.
   for (const key of messagingKeys) delete pageContact[key];
-  const data = { ...input, pages: { ...input.pages, contact: { ...previousPages?.contact, ...pageContact } } };
+  const data = { ...input, pages: { ...previousPages, ...input.pages, contact: { ...previousPages?.contact, ...pageContact } } };
   const updated = await prisma.storeSettings.upsert({
     where: { id: 1 },
     create: { id: 1, ...data },

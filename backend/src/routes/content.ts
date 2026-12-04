@@ -4,6 +4,8 @@ import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { badRequest, handler } from '../lib/http.js';
 import * as s from '../lib/serialize.js';
+import { homeLayout } from '../lib/home-layout.js';
+import { getSettings } from './settings.js';
 import { CATALOG, requireRole } from '../middleware/auth.js';
 
 // ─── Banners ────────────────────────────────────────────────────────────────
@@ -137,6 +139,25 @@ const sectionSchema = z.object({
 
 const includeProducts = { products: { orderBy: { position: 'asc' } } } as const;
 
+homeSectionsRouter.get('/layout', handler(async (_req, res) => {
+  const [settings, sections] = await Promise.all([getSettings(), prisma.homeSection.findMany({ orderBy: { position: 'asc' } })]);
+  res.json(homeLayout(settings.pages, sections.map(s => s.id)));
+}));
+homeSectionsRouter.put('/layout', requireRole(...CATALOG), handler(async (req, res) => {
+  const order = z.array(z.string()).max(1000).refine(values => new Set(values).size === values.length, 'Ordre invalide').parse(req.body);
+  await getSettings();
+  const saved = await prisma.$transaction(async tx => {
+    const settings = await tx.storeSettings.findUniqueOrThrow({ where: { id: 1 } });
+    const sections = await tx.homeSection.findMany({ orderBy: { position: 'asc' } });
+    const valid = homeLayout({}, sections.map(s => s.id));
+    if (order.some(key => !valid.includes(key))) throw badRequest('La structure a changé. Actualisez la page.');
+    const resolved = homeLayout({ homepageOrder: order }, sections.map(s => s.id));
+    await tx.storeSettings.update({ where: { id: 1 }, data: { pages: { ...(settings.pages as Record<string, never>), homepageOrder: resolved } } });
+    return resolved;
+  });
+  res.json(saved);
+}));
+
 homeSectionsRouter.get(
   '/',
   handler(async (_req, res) => {
@@ -197,7 +218,11 @@ homeSectionsRouter.patch(
     const other = all[index + direction];
     if (!current || !other) return res.status(204).end();
 
+    const settings = await getSettings();
+    const layout = homeLayout(settings.pages, all.map(s => s.id));
+    const reordered = layout.map(key => key === `section:${current.id}` ? `section:${other.id}` : key === `section:${other.id}` ? `section:${current.id}` : key);
     await prisma.$transaction([
+      prisma.storeSettings.update({ where: { id: 1 }, data: { pages: { ...(settings.pages as Record<string, never>), homepageOrder: reordered } } }),
       prisma.homeSection.update({ where: { id: current.id }, data: { position: other.position } }),
       prisma.homeSection.update({ where: { id: other.id }, data: { position: current.position } }),
     ]);

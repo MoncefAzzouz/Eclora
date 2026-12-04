@@ -273,6 +273,8 @@ const banners = {
 
 // ─── Home sections ──────────────────────────────────────────────────────────
 const homeSections = {
+  layout: () => request<string[]>('/admin/home-sections/layout'),
+  saveLayout: (order: string[]) => request<string[]>('/admin/home-sections/layout', { method: 'PUT', body: order }),
   list: () => request<HomeSection[]>('/admin/home-sections'),
   save: ({
     id,

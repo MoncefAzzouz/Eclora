@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Plus, Edit2, Trash2, ArrowUp, ArrowDown, X, Image as ImageIcon, Check } from 'lucide-react';
+import { Plus, Edit2, Trash2, ArrowUp, ArrowDown, X, Check, GripVertical } from 'lucide-react';
 import { api } from '@/lib/admin/api';
 import { useApi } from '@/lib/admin/useApi';
 import { formatDA } from '@/lib/admin/format';
@@ -15,13 +15,16 @@ type Draft = Omit<HomeSection, 'id' | 'position'> & { id?: string };
 export default function HomepagePage() {
   const toast = useToast();
   const { data, loading, error, reload } = useApi(async () => {
-    const [sections, products, banners] = await Promise.all([api.homeSections.list(), api.products.list(), api.banners.list()]);
-    return { sections, products, banners };
+    const [sections, products, banners, layout] = await Promise.all([api.homeSections.list(), api.products.list(), api.banners.list(), api.homeSections.layout()]);
+    return { sections, products, banners, layout };
   });
   const [draft, setDraft] = useState<Draft | null>(null);
   const [pickerQuery, setPickerQuery] = useState('');
   const [toDelete, setToDelete] = useState<HomeSection | null>(null);
   const [busy, setBusy] = useState(false);
+  const [layoutDraft, setLayoutDraft] = useState<string[] | null>(null);
+  const [dragged, setDragged] = useState<string | null>(null);
+  const [layoutBusy, setLayoutBusy] = useState(false);
 
   const pickable = useMemo(() => {
     const q = pickerQuery.trim().toLowerCase();
@@ -32,10 +35,10 @@ export default function HomepagePage() {
   if (error || !data) return <ErrorState message={error ?? 'Erreur'} onRetry={reload} />;
 
   const product = (id: string) => data.products.find((p) => p.id === id);
-  const activeBanners = (placement: string) => data.banners.filter((b) => b.placement === placement && b.isActive).length;
 
   const act = async (fn: () => Promise<unknown>, msg?: string) => {
     await toast.run(fn, msg);
+    setLayoutDraft(null);
     reload();
   };
 
@@ -47,6 +50,7 @@ export default function HomepagePage() {
     setBusy(false);
     if (ok) {
       setDraft(null);
+      setLayoutDraft(null);
       reload();
     }
   };
@@ -113,23 +117,29 @@ export default function HomepagePage() {
           })}
         </div>
 
-        <Card title="Structure de la page" description="Aperçu de l’ordre d’affichage en boutique">
-          <ol className="space-y-2 text-xs">
-            {[
-              { label: 'Bannière hero', count: activeBanners('HERO'), banner: true },
-              { label: 'Promos doubles', count: activeBanners('PROMO_DUAL'), banner: true },
-              ...data.sections.filter((s) => s.isVisible).slice(0, 1).map((s) => ({ label: s.title, count: s.productIds.length, banner: false })),
-              { label: 'Promos milieu', count: activeBanners('PROMO_MIDDLE'), banner: true },
-              ...data.sections.filter((s) => s.isVisible).slice(1).map((s) => ({ label: s.title, count: s.productIds.length, banner: false })),
-            ].map((row, i) => (
-              <li key={i} className={`flex items-center gap-2 p-2.5 rounded-lg border ${row.banner ? 'border-pink-200 bg-pink-50/50' : 'border-slate-200'}`}>
-                {row.banner ? <ImageIcon className="w-3.5 h-3.5 text-pink-600" /> : <span className="w-3.5 text-center font-black text-slate-400">≡</span>}
-                <span className="flex-1 font-bold truncate">{row.label}</span>
-                <span className="text-slate-500">{row.count}</span>
-              </li>
-            ))}
+        <Card title="Structure de la page" description="Glissez les éléments pour changer l’ordre. Chaque déplacement est enregistré automatiquement.">
+          <ol className="space-y-2 text-xs" aria-label="Ordre des sections de la page">
+            {(layoutDraft ?? data.layout).map((key, i, order) => {
+              const section = data.sections.find(s => `section:${s.id}` === key);
+              const label = section?.title ?? ({ hero: 'Bannière hero', dual: 'Promos doubles', middle: 'Promos milieu' }[key] ?? key);
+              const move = async (target: number, source = i) => {
+                if (layoutBusy || source < 0 || target < 0 || source === target) return;
+                const next = [...order]; const [item] = next.splice(source, 1); next.splice(target, 0, item!);
+                setLayoutDraft(next); setLayoutBusy(true);
+                const ok = await toast.run(() => api.homeSections.saveLayout(next), 'Ordre enregistré');
+                setLayoutBusy(false);
+                if (!ok) setLayoutDraft(order);
+              };
+              return <li key={key} draggable={!layoutBusy} onDragStart={event => { setDragged(key); event.dataTransfer.setData('text/plain', key); event.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => setDragged(null)} onDragOver={event => { if (!layoutBusy) event.preventDefault(); }} onDrop={event => { event.preventDefault(); const source = order.indexOf(event.dataTransfer.getData('text/plain')); setDragged(null); void move(i, source); }} className={`flex items-center gap-2 rounded-lg border p-2.5 ${dragged === key ? 'border-orange-400 bg-orange-50 opacity-60' : 'border-slate-200'} ${layoutBusy ? 'opacity-60' : 'cursor-grab'}`}>
+                <GripVertical aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400" />
+                <span className="flex-1 truncate font-bold">{label}{section && !section.isVisible ? ' (Masqué)' : ''}</span>
+                <IconButton label={`Monter ${label}`} icon={ArrowUp} disabled={layoutBusy || i === 0} onClick={() => void move(i - 1)} />
+                <IconButton label={`Descendre ${label}`} icon={ArrowDown} disabled={layoutBusy || i === order.length - 1} onClick={() => void move(i + 1)} />
+              </li>;
+            })}
           </ol>
-          <Link href="/admin/banners" className="text-xs font-bold hover:underline mt-4 inline-block">Gérer les bannières →</Link>
+          <p role="status" className="mt-3 text-xs text-slate-500">{layoutBusy ? 'Enregistrement…' : 'Ordre d’affichage en boutique'}</p>
+          <Link href="/admin/banners" className="mt-4 inline-block text-xs font-bold hover:underline">Gérer les bannières →</Link>
         </Card>
       </div>
 

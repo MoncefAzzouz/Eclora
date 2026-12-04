@@ -219,6 +219,7 @@ export function toProduct(p: ApiProduct): Product {
 // ─── Endpoints ──────────────────────────────────────────────────────────────
 
 export interface HomePayload {
+  layout?: string[];
   banners: { hero: ApiBanner[]; dual: ApiBanner[]; middle: ApiBanner[] };
   sections: { id: string; title: string; products: ApiProduct[] }[];
   announcement: string;
