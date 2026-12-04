@@ -17,9 +17,9 @@ export default function OfficialDistributors() {
   return <section aria-labelledby="official-distributors-title" className="mx-auto mt-10 max-w-[1440px] px-4 sm:mt-14 sm:px-6 lg:px-8">
     <div className="border-y border-gray-200 py-8 sm:py-12">
       <h2 id="official-distributors-title" className="text-center text-xl font-black tracking-tight text-black sm:text-[28px]">Distributeur officiel des marques</h2>
-      <div className="mx-auto mt-7 grid max-w-5xl grid-cols-2 items-center gap-6 sm:mt-9 sm:grid-cols-4 sm:gap-10">
-        {brands.map(brand => <Link key={brand.id} href={`/marques/${brand.slug}`} aria-label={brand.name} className="relative flex h-24 min-w-0 items-center justify-center rounded-xl p-3 transition-opacity hover:opacity-70 focus-visible:outline-2 focus-visible:outline-[#f05b2a] sm:h-32 sm:p-4">
-          {brand.logoUrl ? <span className="relative block h-full w-full"><ViewportImage src={brand.logoUrl} alt={brand.name} fill sizes="(min-width: 1024px) 220px, (min-width: 640px) 180px, 150px" className="object-contain" /></span> : <span className="text-center text-lg font-bold uppercase">{brand.name}</span>}
+      <div className="mx-auto mt-7 grid max-w-6xl grid-cols-2 items-center gap-4 sm:mt-9 sm:grid-cols-4 sm:gap-8">
+        {brands.map(brand => <Link key={brand.id} href={`/marques/${brand.slug}`} aria-label={brand.name} className="relative flex h-44 min-w-0 items-center justify-center rounded-xl p-1 transition-opacity hover:opacity-70 focus-visible:outline-2 focus-visible:outline-[#f05b2a] sm:h-56 sm:p-2">
+          {brand.logoUrl ? <span className="relative block h-full w-full"><ViewportImage src={brand.logoUrl} alt={brand.name} fill sizes="(min-width: 1024px) 280px, (min-width: 640px) 190px, 170px" className="object-contain" /></span> : <span className="text-center text-lg font-bold uppercase">{brand.name}</span>}
         </Link>)}
       </div>
     </div>
