@@ -106,7 +106,7 @@ export default function BrandsPage() {
         open={!!draft}
         onClose={() => setDraft(null)}
         title={draft?.id ? 'Modifier la marque' : 'Nouvelle marque'}
-        size="sm"
+        size="lg"
         footer={
           <>
             <Button variant="secondary" onClick={() => setDraft(null)}>Annuler</Button>
@@ -123,8 +123,10 @@ export default function BrandsPage() {
               label="Logo"
               value={draft.logoUrl}
               onChange={(url) => setDraft({ ...draft, logoUrl: url })}
-              hint="PNG à fond transparent de préférence. Stocké sur Cloudflare R2."
-              aspect="1/1"
+              hint="SVG ou PNG à fond transparent de préférence. Stocké sur Cloudflare R2."
+              aspect="3/1"
+              fit="contain"
+              allowSvg
             />
             <Field label="Description" hint="Affichée sur la page de la marque (optionnel)">
               <Textarea rows={3} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />

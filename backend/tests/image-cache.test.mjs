@@ -80,7 +80,7 @@ test('the upload route serves cached bytes, preserves conditional GET and HEAD, 
     const head = await fetch(base + 'fixture.png', { method: 'HEAD' });
     assert.equal(head.status, 200); assert.equal(head.headers.get('content-length'), String(bytes.length)); assert.equal(await head.text(), ''); assert.equal(heads, 1);
     assert.equal((await fetch(base + 'missing.png')).status, 404);
-    assert.equal((await fetch(base + 'invalid.svg')).status, 404); assert.equal(gets, 1);
+    assert.equal((await fetch(base + 'invalid.txt')).status, 404); assert.equal(gets, 1);
   } finally {
     if (server) { server.closeAllConnections(); await new Promise((resolve) => server.close(resolve)); }
     process.chdir(previousDirectory);

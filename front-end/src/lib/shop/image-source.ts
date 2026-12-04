@@ -4,6 +4,7 @@ export function storeImageSource(src: string) {
 }
 
 export function canOptimizeImage(src: string) {
+  if (/\.svg(?:[?#]|$)/i.test(src)) return false;
   return (src.startsWith('/') && !src.startsWith('//')) || src.startsWith('https://images.unsplash.com/');
 }
 

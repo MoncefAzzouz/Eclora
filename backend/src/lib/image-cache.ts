@@ -15,7 +15,7 @@ export function imageCache(directory: string, maxBytes = 512 * 1024 * 1024) {
   const pending = new Map<string, Promise<CachedImage>>();
   let pruning: Promise<void> | undefined;
   const filename = (key: string) => {
-    if (!/^[a-zA-Z0-9_-]{1,200}\.(jpg|jpeg|png|webp|avif|gif)$/.test(key)) throw new Error('Invalid image cache key');
+    if (!/^[a-zA-Z0-9_-]{1,200}\.(jpg|jpeg|png|webp|avif|gif|svg)$/.test(key)) throw new Error('Invalid image cache key');
     return path.join(directory, key);
   };
   async function read(key: string): Promise<CachedImage | null> {
@@ -32,7 +32,7 @@ export function imageCache(directory: string, maxBytes = 512 * 1024 * 1024) {
     }
   }
   async function prune() {
-    const names = (await readdir(directory)).filter((name) => /\.(jpg|jpeg|png|webp|avif|gif)$/.test(name));
+    const names = (await readdir(directory)).filter((name) => /\.(jpg|jpeg|png|webp|avif|gif|svg)$/.test(name));
     const entries = await Promise.all(names.map(async (name) => {
       try { const info = await stat(filename(name)); return { name, bytes: info.size, modified: info.mtimeMs }; }
       catch { return null; }

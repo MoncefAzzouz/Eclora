@@ -16,13 +16,15 @@ interface ImagePickerProps {
   hint?: string;
   /** Preview box aspect ratio, e.g. "16/9". */
   aspect?: string;
+  fit?: 'cover' | 'contain';
+  allowSvg?: boolean;
 }
 
 /**
  * Picks an image from the admin's computer and uploads it, returning the stored
  * URL. A pasted URL is still accepted for images hosted elsewhere.
  */
-export default function ImagePicker({ label, value, onChange, hint, aspect = '16/9' }: ImagePickerProps) {
+export default function ImagePicker({ label, value, onChange, hint, aspect = '16/9', fit = 'cover', allowSvg = false }: ImagePickerProps) {
   const toast = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -60,7 +62,7 @@ export default function ImagePicker({ label, value, onChange, hint, aspect = '16
       <input
         ref={inputRef}
         type="file"
-        accept={ACCEPT}
+        accept={allowSvg ? `${ACCEPT},image/svg+xml,.svg` : ACCEPT}
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];
@@ -83,7 +85,7 @@ export default function ImagePicker({ label, value, onChange, hint, aspect = '16
         {value ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={value} alt="Aperçu" className="h-full w-full object-cover" />
+            <img src={value} alt="Aperçu" className={`absolute inset-0 h-full w-full ${fit === 'contain' ? 'object-contain p-6' : 'object-cover'}`} />
             <button
               type="button"
               onClick={() => onChange('')}
@@ -133,7 +135,7 @@ export default function ImagePicker({ label, value, onChange, hint, aspect = '16
         <Input className="mt-2" value={value} onChange={(e) => onChange(e.target.value)} placeholder="https://..." />
       )}
 
-      <p className="mt-1.5 text-[11px] text-slate-400">JPG, PNG, WEBP, AVIF ou GIF &mdash; 5 Mo maximum.</p>
+      <p className="mt-1.5 text-[11px] text-slate-400">JPG, PNG, WEBP, AVIF, GIF{allowSvg ? ' ou SVG' : ''} &mdash; 5 Mo maximum.</p>
     </Field>
   );
 }

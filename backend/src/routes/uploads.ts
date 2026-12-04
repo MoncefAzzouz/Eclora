@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
+import { writeFile } from 'node:fs/promises';
+import { sanitizeSvg, SVG_CSP } from '../lib/svg.js';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { GetObjectCommand, HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
@@ -15,26 +17,22 @@ export const UPLOAD_DIR = path.resolve(process.cwd(), 'uploads');
 mkdirSync(UPLOAD_DIR, { recursive: true });
 const originals = imageCache(path.resolve(process.cwd(), '.cache/r2-originals'));
 
-// Only raster formats the storefront can render. SVG is deliberately excluded:
-// it can carry script, and these files are served from our own origin.
+// SVG uploads are sanitized before storage and served with a restrictive CSP.
 const ALLOWED = new Map([
   ['image/jpeg', '.jpg'],
   ['image/png', '.png'],
   ['image/webp', '.webp'],
   ['image/avif', '.avif'],
   ['image/gif', '.gif'],
+  ['image/svg+xml', '.svg'],
 ]);
 
 const upload = multer({
-  storage: r2Storage ? multer.memoryStorage() : multer.diskStorage({
-    destination: (_req, _file, cb) => cb(null, UPLOAD_DIR),
-    // Never trust the client filename — generate our own.
-    filename: (_req, file, cb) => cb(null, `${Date.now()}-${randomUUID()}${ALLOWED.get(file.mimetype)}`),
-  }),
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 1 },
   fileFilter: (_req, file, cb) => {
     if (!ALLOWED.has(file.mimetype)) {
-      return cb(badRequest('Format non supporté. Utilisez JPG, PNG, WEBP, AVIF ou GIF.'));
+      return cb(badRequest('Format non supporté. Utilisez JPG, PNG, WEBP, AVIF, GIF ou SVG.'));
     }
     cb(null, true);
   },
@@ -47,7 +45,7 @@ export const uploadsRouter = Router();
 export const uploadImagesRouter = Router();
 uploadImagesRouter.get('/:filename', handler(async (req, res, next) => {
   const filename = req.params.filename;
-  if (!r2Storage || !filename || !/^[a-zA-Z0-9_-]{1,200}\.(jpg|jpeg|png|webp|avif|gif)$/.test(filename)) {
+  if (!r2Storage || !filename || !/^[a-zA-Z0-9_-]{1,200}\.(jpg|jpeg|png|webp|avif|gif|svg)$/.test(filename)) {
     next();
     return;
   }
@@ -64,6 +62,7 @@ uploadImagesRouter.get('/:filename', handler(async (req, res, next) => {
         const extension = path.extname(filename).toLowerCase();
         res.setHeader('Content-Type', [...ALLOWED].find(([, ext]) => ext === extension)?.[0] ?? 'image/jpeg');
         res.setHeader('X-Content-Type-Options', 'nosniff');
+        if (extension === '.svg') res.setHeader('Content-Security-Policy', SVG_CSP);
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
         if (image.etag) res.setHeader('ETag', image.etag);
         if (image.lastModified) res.setHeader('Last-Modified', new Date(image.lastModified).toUTCString());
@@ -83,6 +82,7 @@ uploadImagesRouter.get('/:filename', handler(async (req, res, next) => {
     const extension = path.extname(filename).toLowerCase();
     const contentType = [...ALLOWED].find(([, ext]) => ext === extension)?.[0] ?? 'image/jpeg';
     res.setHeader('Content-Type', contentType);
+    if (extension === '.svg') res.setHeader('Content-Security-Policy', SVG_CSP);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     if (object.ETag) res.setHeader('ETag', object.ETag);
@@ -118,17 +118,21 @@ uploadsRouter.post(
   upload.single('file'),
   handler(async (req, res) => {
     if (!req.file) throw badRequest('Aucun fichier reçu.');
+    const filename = `${Date.now()}-${randomUUID()}${ALLOWED.get(req.file.mimetype)}`;
+    const body = req.file.mimetype === 'image/svg+xml' ? sanitizeSvg(req.file.buffer) : req.file.buffer;
     if (r2Storage) {
-      const filename = `${Date.now()}-${randomUUID()}${ALLOWED.get(req.file.mimetype)}`;
       await r2Storage.client.send(new PutObjectCommand({
         Bucket: r2Storage.bucket,
         Key: uploadObjectKey(filename),
-        Body: req.file.buffer,
+        Body: body,
         ContentType: req.file.mimetype,
         CacheControl: 'public, max-age=31536000, immutable',
       }));
-      req.file.filename = filename;
+    } else {
+      await writeFile(path.join(UPLOAD_DIR, filename), body);
     }
+    req.file.filename = filename;
+    req.file.size = body.length;
     // Relative on purpose: the storefront proxies /uploads to this API, so the
     // image stays same-origin and next/image can optimise it.
     const url = `/uploads/${req.file.filename}`;

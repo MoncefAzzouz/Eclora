@@ -14,6 +14,7 @@ import { promoCodesRouter, shippingRouter } from './routes/marketing.js';
 import { settingsRouter, teamRouter } from './routes/settings.js';
 import { dashboardRouter } from './routes/dashboard.js';
 import { shopRouter } from './routes/storefront.js';
+import { SVG_CSP } from './lib/svg.js';
 import { uploadImagesRouter, uploadsRouter, UPLOAD_DIR } from './routes/uploads.js';
 import { accountRouter } from './routes/account.js';
 import { yalidineRouter } from './routes/yalidine.js';
@@ -30,7 +31,7 @@ app.use(cors({ origin: env.corsOrigins, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 
 // Admin-uploaded images. Static, public to read: the storefront renders them.
-app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '365d', immutable: true }));
+app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '365d', immutable: true, setHeaders: (res, file) => { res.setHeader('X-Content-Type-Options', 'nosniff'); if (file.endsWith('.svg')) res.setHeader('Content-Security-Policy', SVG_CSP); } }));
 app.use('/uploads', uploadImagesRouter);
 
 app.get('/api/health', (_req, res) => {
