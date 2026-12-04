@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import ViewportImage from '@/components/ViewportImage';
 import ProductLink from '@/components/ProductLink';
@@ -51,13 +51,22 @@ export default function ProductCarousel({
     return () => window.clearInterval(interval);
   }, [isAutoPlayPaused, canAnimate, products.length]);
 
-  const handleScroll = () => {
+  const handleScroll = useCallback(() => {
     if (carouselRef.current) {
       const { scrollLeft, scrollWidth, clientWidth } = carouselRef.current;
       setShowLeftArrow(scrollLeft > 10);
       setShowRightArrow(scrollLeft < scrollWidth - clientWidth - 10);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const element = carouselRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver(handleScroll);
+    observer.observe(element);
+    handleScroll();
+    return () => observer.disconnect();
+  }, [handleScroll, products.length]);
 
   const scroll = (direction: 'left' | 'right') => {
     if (carouselRef.current) {
@@ -65,7 +74,7 @@ export default function ProductCarousel({
       const gap = Number.parseFloat(window.getComputedStyle(carouselRef.current).columnGap) || 0;
       const step = (firstCard?.offsetWidth ?? 240) + gap;
       const scrollAmount = direction === 'left' ? -step : step;
-      carouselRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+      carouselRef.current.scrollBy({ left: scrollAmount, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     }
   };
 
@@ -85,39 +94,37 @@ export default function ProductCarousel({
 
       {/* Carousel Container with Arrows */}
       <div
-        className="relative group"
+        className="grid grid-cols-[2rem_minmax(0,1fr)_2rem] items-center gap-2 sm:grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] sm:gap-3"
         onMouseEnter={() => setIsAutoPlayPaused(true)}
         onMouseLeave={() => setIsAutoPlayPaused(false)}
         onFocusCapture={() => setIsAutoPlayPaused(true)}
-        onBlurCapture={() => setIsAutoPlayPaused(false)}
+        onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsAutoPlayPaused(false); }}
       >
-        {/* Left Floating Scroll Arrow */}
-        {showLeftArrow && (
-          <button
-            onClick={() => scroll('left')}
-            className="absolute -left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 bg-white/95 rounded-full shadow-lg border border-gray-200 flex items-center justify-center text-black hover:scale-110 transition-all"
-            aria-label="Scroll left"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-        )}
-
-        {/* Right Floating Scroll Arrow */}
-        {showRightArrow && (
-          <button
-            onClick={() => scroll('right')}
-            className="absolute -right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 bg-black text-white rounded-full shadow-lg flex items-center justify-center hover:scale-110 transition-all"
-            aria-label="Scroll right"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => scroll('left')}
+          disabled={!showLeftArrow}
+          className="col-start-1 row-start-1 flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 bg-white text-black shadow-sm transition-opacity disabled:cursor-default disabled:opacity-25 sm:h-10 sm:w-10"
+          aria-label="Produits précédents"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => scroll('right')}
+          disabled={!showRightArrow}
+          className="col-start-3 row-start-1 flex h-8 w-8 items-center justify-center rounded-full bg-black text-white shadow-sm transition-opacity disabled:cursor-default disabled:opacity-25 sm:h-10 sm:w-10"
+          aria-label="Produits suivants"
+        >
+          <ChevronRight className="h-5 w-5" />
+        </button>
 
         {/* Scrollable Track */}
         <div
           ref={carouselRef}
+          data-product-track
           onScroll={handleScroll}
-          className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-5 pt-1 sm:gap-4"
+          className="no-scrollbar col-start-2 row-start-1 flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto pb-5 pt-1 sm:gap-4"
         >
           {products.map((product) => {
             const isWishlisted = wishlist.includes(product.id);
@@ -125,7 +132,7 @@ export default function ProductCarousel({
             return (
               <div
                 key={product.id}
-                className="group/card relative flex w-[200px] flex-none snap-start flex-col justify-between rounded-lg border border-gray-300 bg-white p-2.5 transition-colors hover:border-gray-400 sm:w-[220px] sm:p-3 md:w-[240px]"
+                className="group/card relative flex w-full flex-none snap-start flex-col justify-between rounded-lg border border-gray-300 bg-white p-2.5 transition-colors hover:border-gray-400 sm:w-[calc((100%-1rem)/2)] sm:p-3 md:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-4rem)/5)]"
               >
                 <div>
                   {/* Top Badges & Wishlist Button */}
