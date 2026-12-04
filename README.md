@@ -22,7 +22,13 @@ and `/api/health` remain available. `/api/launch` supplies the server clock.
 
 The page and API check the cutoff on every request, so reopening needs no cron
 job, deployment or restart. Open countdown tabs check the server and reload the
-homepage once the shop opens. There is no visitor bypass parameter or cookie.
+homepage once the shop opens. There is no public bypass parameter or unsigned cookie.
+
+For a private preview, the owner can open **`/test`**. It uses the existing admin
+login and sets an eight-hour, signed, HttpOnly cookie in that browser. The API
+verifies the owner's current active role before admitting preview requests;
+other visitors still see the countdown. Preview covers navigation and server-rendered
+product content, and never grants admin API access. Admin logout clears the cookie.
 
 In **Paramètres → Boutique → Compte à rebours d’ouverture**, owners and admins
 can switch the countdown off to open the shop immediately, or back on before

@@ -124,6 +124,8 @@ const uploads = {
 
 // ─── Auth ───────────────────────────────────────────────────────────────────
 const auth = {
+  startPreview: () => request<{ ok: true }>('/admin/auth/preview', { method: 'POST' }),
+  endPreview: () => request<void>('/admin/auth/preview', { method: 'DELETE' }),
   login: (email: string, password: string) =>
     request<{ token: string; user: AdminUser }>('/admin/auth/login', { method: 'POST', body: { email, password } }),
   me: (token: string) => request<AdminUser>('/admin/auth/me', { token }),

@@ -40,7 +40,7 @@ test('public browsing and checkout stay closed until 10:00 AM in Algeria, then r
     assert.equal(writes, 1);
     const opened = await fetch(`${base}/api/launch`);
     assert.equal((await opened.json()).open, true);
-    assert.equal(opened.headers.get('cache-control'), 'no-store');
+    assert.match(opened.headers.get('cache-control'), /no-store/);
     now = cutoff + 86400000;
     assert.equal((await fetch(`${base}/api/shop/products`)).status, 200);
   } finally {

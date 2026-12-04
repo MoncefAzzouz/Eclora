@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { handler, unauthorized } from '../lib/http.js';
 import * as s from '../lib/serialize.js';
-import { requireAdmin, signToken } from '../middleware/auth.js';
+import { requireAdmin, requireRole, signToken } from '../middleware/auth.js';
+import { startStorefrontPreview, endStorefrontPreview } from '../lib/storefront-preview.js';
 
 export const authRouter = Router();
 
@@ -12,6 +13,17 @@ const loginSchema = z.object({
   email: z.string().email('Email invalide'),
   password: z.string().min(1, 'Mot de passe requis'),
 });
+
+authRouter.post('/preview', requireAdmin, requireRole('OWNER'), handler(async (req, res) => {
+  startStorefrontPreview(res, req.admin!.id);
+  res.json({ ok: true });
+}));
+
+// Clearing your own preview cookie needs no admin token, including after expiry.
+authRouter.delete('/preview', handler(async (_req, res) => {
+  endStorefrontPreview(res);
+  res.status(204).end();
+}));
 
 authRouter.post(
   '/login',

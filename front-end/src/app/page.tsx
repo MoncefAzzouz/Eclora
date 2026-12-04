@@ -4,8 +4,9 @@ import type { ApiBrand, ApiCategory, HomePayload } from '@/lib/shop/api';
 import LaunchPage from '@/components/launch/LaunchPage';
 import { launchState } from '@/lib/storefront-launch';
 import { cache } from 'react';
+import { previewHeaders } from '@/lib/shop/preview-headers';
 
-const currentLaunchState = cache(launchState);
+const currentLaunchState = cache(async () => launchState((await previewHeaders()).Cookie));
 
 // Fetch current public content at request time so admin edits stay fresh and
 // the browser discovers the correct images in the initial HTML.
@@ -23,6 +24,7 @@ async function loadPublicData<T>(path: string): Promise<T | undefined> {
   try {
     const response = await fetch(`${origin}/api/shop/${path}`, {
       cache: 'no-store',
+      headers: await previewHeaders(),
       signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) throw new Error(`Shop API returned ${response.status}`);

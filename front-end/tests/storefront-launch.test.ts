@@ -14,9 +14,10 @@ test('all public pages follow the saved switch, without blocking admin or requir
   t.mock.method(Date, 'now', () => now);
   let open = false;
   let unavailable = false;
-  t.mock.method(globalThis, 'fetch', async () => {
+  t.mock.method(globalThis, 'fetch', async (_url: string | URL | Request, options?: RequestInit) => {
     if (unavailable) throw new Error('API unavailable');
-    return Response.json({ serverNow: now, opensAt: new Date(cutoff).toISOString(), open });
+    const cookie = new Headers(options?.headers).get('cookie');
+    return Response.json({ serverNow: now, opensAt: new Date(cutoff).toISOString(), open: open || cookie === 'eclora-storefront-preview=verified-owner-fixture' });
   });
   try {
     for (const path of ['/product/example', '/shop/skin-care', '/contact', '/compte', '/commande', '/admin-other', '/a-propos?preview=1']) {
@@ -25,7 +26,7 @@ test('all public pages follow the saved switch, without blocking admin or requir
       assert.equal(response.headers.get('x-middleware-rewrite'), 'https://ecloraalgerie.com/');
       assert.match(response.headers.get('cache-control') ?? '', /no-store/);
     }
-    for (const path of ['/admin', '/admin/login', '/admin/products/new']) {
+    for (const path of ['/admin', '/admin/login', '/admin/products/new', '/test']) {
       const response = await proxy(new NextRequest(`https://ecloraalgerie.com${path}`));
       assert.equal(response.headers.get('x-middleware-next'), '1');
     }
@@ -37,6 +38,10 @@ test('all public pages follow the saved switch, without blocking admin or requir
     assert.equal(manual.headers.get('x-middleware-next'), '1');
     assert.equal(manual.headers.get('x-middleware-rewrite'), null);
     open = false;
+    const preview = await proxy(new NextRequest('https://ecloraalgerie.com/product/example', { headers: { Cookie: 'eclora-storefront-preview=verified-owner-fixture' } }));
+    assert.equal(preview.headers.get('x-middleware-next'), '1');
+    const forged = await proxy(new NextRequest('https://ecloraalgerie.com/product/example', { headers: { Cookie: 'eclora-storefront-preview=true' } }));
+    assert.equal(forged.headers.get('x-middleware-rewrite'), 'https://ecloraalgerie.com/');
     const closedAgain = await proxy(new NextRequest('https://ecloraalgerie.com/product/example'));
     assert.equal(closedAgain.headers.get('x-middleware-rewrite'), 'https://ecloraalgerie.com/');
     unavailable = true;

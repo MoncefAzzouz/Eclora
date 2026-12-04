@@ -3,12 +3,12 @@ import { launchState } from './lib/storefront-launch';
 
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  // Admins retain access to their tools and uploaded media. No query-string
-  // or browser-storage flag can bypass the public launch screen.
-  if (path === '/admin' || path.startsWith('/admin/')) {
+  // /test only bootstraps an owner-authenticated preview cookie. The backend
+  // checks that cookie for every preview page and public API request.
+  if (path === '/test' || path === '/admin' || path.startsWith('/admin/')) {
     return NextResponse.next();
   }
-  if ((await launchState()).open) {
+  if ((await launchState(request.headers.get('cookie') ?? '')).open) {
     const response = NextResponse.next();
     response.headers.set('Cache-Control', 'private, no-store, max-age=0');
     return response;
