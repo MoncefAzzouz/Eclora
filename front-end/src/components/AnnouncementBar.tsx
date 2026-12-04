@@ -35,7 +35,7 @@ function AnnouncementCarousel({ messages, seconds }: { messages: string[]; secon
     return () => window.clearTimeout(timer);
   }, [sliding, messages.length]);
   return (
-    <div role="region" aria-label="Annonces de la boutique" className="bg-gradient-to-r from-[#f05b2a] to-[#faae3c] text-white text-center py-2.5 px-4 text-[13px] sm:text-[14px] font-medium tracking-wide border-b border-white/25 font-avantgarde">
+    <div role="region" aria-label="Annonces de la boutique" style={{ fontWeight: 600 }} className="bg-gradient-to-r from-[#f05b2a] to-[#faae3c] text-white text-center py-2.5 px-4 text-[13px] sm:text-[14px] tracking-wide border-b border-white/25 font-avantgarde">
       <span className="sr-only" aria-live="off">{messages[active]}</span>
       <div className={styles.viewport}>
         <div className={styles.measure} aria-hidden="true">{messages.map((message, index) => <p key={index}>{message}</p>)}</div>
