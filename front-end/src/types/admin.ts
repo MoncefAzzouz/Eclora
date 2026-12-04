@@ -239,6 +239,8 @@ export interface StoreSettings {
   contactPhone: string;
   address: string;
   announcementText: string;
+  announcementTexts?: string[];
+  announcementInterval?: number;
   announcementEnabled: boolean;
   freeShippingThreshold: number;
   payments: Record<PaymentMethod, boolean>;

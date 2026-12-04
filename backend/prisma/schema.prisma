@@ -312,6 +312,8 @@ model StoreSettings {
   contactPhone          String   @default("")
   address               String   @default("")
   announcementText      String   @default("")
+  announcementTexts     String[] @default([])
+  announcementInterval  Int      @default(6)
   announcementEnabled   Boolean  @default(true)
   freeShippingThreshold Int      @default(0)
   payCod                Boolean  @default(true)

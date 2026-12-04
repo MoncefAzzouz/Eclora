@@ -40,7 +40,7 @@ export default function HomePage({ initialData }: { initialData: HomePayload | n
 
   return (
     <div className="min-h-screen bg-white text-black flex flex-col font-sans selection:bg-pink-100 selection:text-pink-900">
-      <AnnouncementBar text={data?.announcement} />
+      <AnnouncementBar text={data?.announcement} texts={data?.announcementTexts} intervalSeconds={data?.announcementInterval} />
       <Header
         cartCount={cart.count}
         onOpenCart={() => cart.setOpen(true)}

@@ -132,6 +132,8 @@ export interface ShopSettings {
   contactPhone: string;
   address: string;
   announcementText: string;
+  announcementTexts?: string[];
+  announcementInterval?: number;
   freeShippingThreshold: number;
   payments: { COD: boolean; BARIDIMOB: boolean; CIB: boolean };
   socials: { instagram: string; facebook: string; tiktok: string };
@@ -219,6 +221,8 @@ export interface HomePayload {
   banners: { hero: ApiBanner[]; dual: ApiBanner[]; middle: ApiBanner[] };
   sections: { id: string; title: string; products: ApiProduct[] }[];
   announcement: string;
+  announcementTexts?: string[];
+  announcementInterval?: number;
   freeShippingThreshold: number;
 }
 

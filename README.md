@@ -215,6 +215,18 @@ with a 30-second browser route cache. Categories and brands are shared for up to
 read; subsequent visits request current settings. Checkout still recalculates
 prices and validates stock on the server.
 
+### Rotating announcement bar
+
+In **Paramètres → Boutique → Bandeau d’annonce**, enable the bar, add up to three
+texts with **Ajouter un texte**, and choose the display duration (1–60 seconds,
+default 6). The preview uses the same upward slide as the storefront. Save with
+**Enregistrer**. One message stays static; several messages loop in order.
+Empty messages are skipped. The bar reserves enough height for the longest text
+on mobile and respects reduced-motion preferences.
+
+Apply `20261204160000_rotating_announcements` before deploying. The existing
+single announcement is retained and used until multiple texts are saved.
+
 ### Admin catalogue performance
 
 The Products screen uses `/api/admin/products/page` (25 items by default) with

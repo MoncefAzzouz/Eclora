@@ -30,7 +30,9 @@ shopRouter.get(
       contactEmail: full.contactEmail,
       contactPhone: full.contactPhone,
       address: full.address,
-      announcementText: full.announcementEnabled ? full.announcementText : '',
+      announcementText: full.announcementEnabled ? full.announcementTexts[0] ?? '' : '',
+      announcementTexts: full.announcementEnabled ? full.announcementTexts : [],
+      announcementInterval: full.announcementInterval,
       freeShippingThreshold: full.freeShippingThreshold,
       payments: full.payments,
       socials: full.socials,
@@ -127,7 +129,9 @@ shopRouter.get(
             categorySlug: entry.product.category.slug,
           })),
       })),
-      announcement: settings.announcementEnabled ? settings.announcementText : '',
+      announcement: settings.announcementEnabled ? s.settings(settings).announcementTexts[0] ?? '' : '',
+      announcementTexts: settings.announcementEnabled ? s.settings(settings).announcementTexts : [],
+      announcementInterval: settings.announcementInterval ?? 6,
       freeShippingThreshold: settings.freeShippingThreshold,
     });
   })

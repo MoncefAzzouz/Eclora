@@ -14,6 +14,7 @@ import PageSettings from '@/components/admin/settings/PageSettings';
 import ContactInbox from '@/components/admin/settings/ContactInbox';
 import MessagingSettingsCard from '@/components/admin/settings/MessagingSettings';
 import LaunchSettings from '@/components/admin/settings/LaunchSettings';
+import AnnouncementBar from '@/components/AnnouncementBar';
 
 type Tab = 'store' | 'pages' | 'messages' | 'payments' | 'team';
 
@@ -55,11 +56,14 @@ function StoreForm({ section, saved: data, reload }: { section: 'store' | 'payme
 
   const set = <K extends keyof StoreSettings>(k: K, v: StoreSettings[K]) => setValues({ ...values, [k]: v });
   const dirty = JSON.stringify(values) !== JSON.stringify(data);
+  const messages = values.announcementTexts?.length ? values.announcementTexts : [values.announcementText];
+  const setMessages = (messages: string[]) => setValues((current) => ({ ...current, announcementTexts: messages, announcementText: messages[0] ?? '' }));
 
   const save = async () => {
     if (!Object.values(values.payments).some(Boolean)) return toast.error('Activez au moins un moyen de paiement');
+    if (!Number.isInteger(values.announcementInterval ?? 6) || (values.announcementInterval ?? 6) < 1 || (values.announcementInterval ?? 6) > 60) return toast.error('La durée doit être comprise entre 1 et 60 secondes');
     setSaving(true);
-    if (await toast.run(() => api.settings.save(values), 'Paramètres enregistrés')) reload();
+    if (await toast.run(async () => { setValues(await api.settings.save(values)); }, 'Paramètres enregistrés')) reload();
     setSaving(false);
   };
 
@@ -111,11 +115,20 @@ function StoreForm({ section, saved: data, reload }: { section: 'store' | 'payme
       <Card title="Bandeau d’annonce" description="Barre de texte tout en haut de la boutique">
         <div className="space-y-4">
           <Toggle checked={values.announcementEnabled} onChange={(v) => set('announcementEnabled', v)} label="Afficher le bandeau" />
-          <Field label="Texte">
-            <Input value={values.announcementText} onChange={(e) => set('announcementText', e.target.value)} disabled={!values.announcementEnabled} maxLength={120} />
-          </Field>
+          <fieldset disabled={!values.announcementEnabled || saving} className="min-w-0 space-y-4">
+            {messages.map((message, index) => <div key={index} className="flex items-end gap-2">
+              <Field label={`Texte ${index + 1}`} className="flex-1">
+                <Input value={message} maxLength={120} placeholder="Votre annonce…" onChange={(e) => setMessages(messages.map((text, position) => position === index ? e.target.value : text))} />
+              </Field>
+              {messages.length > 1 && <IconButton label={`Retirer le texte ${index + 1}`} icon={Trash2} tone="danger" onClick={() => setMessages(messages.filter((_, position) => position !== index))} />}
+            </div>)}
+            <Button variant="secondary" size="sm" icon={Plus} disabled={messages.length >= 3} onClick={() => setMessages([...messages, ''])}>Ajouter un texte</Button>
+            <Field label="Durée par texte (secondes)" hint="De 1 à 60 secondes. Chaque texte défile ensuite vers le haut. Un seul texte reste fixe.">
+              <Input type="number" min={1} max={60} step={1} value={values.announcementInterval ?? 6} onChange={(e) => set('announcementInterval', Number(e.target.value))} className="max-w-xs" />
+            </Field>
+          </fieldset>
           {values.announcementEnabled && (
-            <div className="bg-black text-white text-[11px] font-bold text-center py-2 rounded-lg">{values.announcementText || '...'}</div>
+            <div className="space-y-2"><p className="text-xs font-semibold text-slate-500">Aperçu du bandeau</p><div className="overflow-hidden rounded-xl"><AnnouncementBar texts={messages.some((text) => text.trim()) ? messages : ['Votre annonce…']} intervalSeconds={values.announcementInterval || 6} /></div></div>
           )}
         </div>
       </Card>

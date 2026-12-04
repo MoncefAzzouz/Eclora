@@ -21,6 +21,8 @@ const settingsSchema = z.object({
   contactPhone: z.string(),
   address: z.string(),
   announcementText: z.string().max(120),
+  announcementTexts: z.array(z.string().trim().max(120)).max(3).optional(),
+  announcementInterval: z.number().int().min(1).max(60).optional(),
   announcementEnabled: z.boolean(),
   freeShippingThreshold: z.number().int().min(0),
   payments: z.object({ COD: z.boolean(), BARIDIMOB: z.boolean(), CIB: z.boolean() }),
@@ -122,12 +124,20 @@ settingsRouter.put(
   handler(async (req, res) => {
     const input = settingsSchema.parse(req.body);
     if (!Object.values(input.payments).some(Boolean)) throw badRequest('Activez au moins un moyen de paiement');
+    const messages = input.announcementTexts?.filter(Boolean);
+    const announcementText = messages ? messages[0] ?? '' : input.announcementText;
+    const rotation = {
+      ...(messages !== undefined ? { announcementTexts: messages } : {}),
+      ...(input.announcementInterval !== undefined ? { announcementInterval: input.announcementInterval } : {}),
+    };
 
     const updated = await prisma.storeSettings.upsert({
       where: { id: 1 },
       create: {
         id: 1,
         ...input,
+        ...rotation,
+        announcementText,
         payCod: input.payments.COD,
         payBaridimob: input.payments.BARIDIMOB,
         payCib: input.payments.CIB,
@@ -141,7 +151,8 @@ settingsRouter.put(
         contactEmail: input.contactEmail,
         contactPhone: input.contactPhone,
         address: input.address,
-        announcementText: input.announcementText,
+        announcementText,
+        ...rotation,
         announcementEnabled: input.announcementEnabled,
         freeShippingThreshold: input.freeShippingThreshold,
         payCod: input.payments.COD,
