@@ -30,7 +30,7 @@ export default function HomePage({ initialData }: { initialData: HomePayload | n
   const loading = !initialData && recovered.loading;
   const error = !initialData ? recovered.error : null;
 
-  const sections = (data?.sections ?? []).map((section) => ({
+  const sections = (data?.sections ?? []).filter((section) => section.products.length > 0).map((section) => ({
     id: section.id,
     title: section.title,
     products: section.products.map(toProduct),

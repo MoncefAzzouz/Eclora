@@ -2,9 +2,11 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import StoreImage from '@/components/StoreImage';
+import ViewportImage from '@/components/ViewportImage';
+import ProductLink from '@/components/ProductLink';
 import { ChevronLeft, ChevronRight, Heart, Star } from 'lucide-react';
 import { Product } from '@/data/products';
+import { useVisibleAutoplay } from '@/lib/useVisibleAutoplay';
 
 interface ProductCarouselProps {
   title: string;
@@ -27,9 +29,10 @@ export default function ProductCarousel({
   const [showLeftArrow, setShowLeftArrow] = useState(false);
   const [showRightArrow, setShowRightArrow] = useState(true);
   const [isAutoPlayPaused, setIsAutoPlayPaused] = useState(false);
+  const canAnimate = useVisibleAutoplay(carouselRef);
 
   useEffect(() => {
-    if (isAutoPlayPaused) return;
+    if (isAutoPlayPaused || !canAnimate) return;
 
     const interval = window.setInterval(() => {
       const carousel = carouselRef.current;
@@ -46,7 +49,7 @@ export default function ProductCarousel({
     }, 3000);
 
     return () => window.clearInterval(interval);
-  }, [isAutoPlayPaused, products.length]);
+  }, [isAutoPlayPaused, canAnimate, products.length]);
 
   const handleScroll = () => {
     if (carouselRef.current) {
@@ -151,30 +154,31 @@ export default function ProductCarousel({
                   </div>
 
                   {/* Product Image Link */}
-                  <Link
-                    href={`/product/${product.id}`}
+                  <ProductLink
+                    product={product}
                     className="relative my-1.5 flex h-[180px] w-full cursor-pointer items-center justify-center overflow-hidden bg-white sm:h-[210px]"
                   >
-                    <StoreImage
+                    <ViewportImage
                       src={product.image}
                       alt={product.title}
                       fill
                       sizes="(min-width: 768px) 280px, (min-width: 640px) 255px, 235px"
+                      quality={65}
                       className="h-full w-full scale-[1.3] object-contain transition-transform duration-300 group-hover/card:scale-[1.36]"
                     />
-                  </Link>
+                  </ProductLink>
 
                   {/* Product Info */}
                   <div className="mt-2">
                     <div className="text-[11px] font-black uppercase tracking-wide text-black sm:text-xs">
                       {product.brand}
                     </div>
-                    <Link
-                      href={`/product/${product.id}`}
+                    <ProductLink
+                      product={product}
                       className="mt-1 block min-h-[34px] cursor-pointer line-clamp-2 text-[12px] font-medium leading-[1.4] text-gray-900 hover:underline sm:text-[13px]"
                     >
                       {product.title}
-                    </Link>
+                    </ProductLink>
                     {product.volume && (
                       <div className="mt-0.5 text-[11px] text-gray-500 sm:text-xs">{product.volume}</div>
                     )}
@@ -219,12 +223,12 @@ export default function ProductCarousel({
 
                 {/* CTA Action Button */}
                 <div className="mt-3 pt-1.5">
-                  <Link
-                    href={`/product/${product.id}`}
+                  <ProductLink
+                    product={product}
                     className="block w-full rounded-lg border-2 border-black py-2 text-center text-xs font-bold text-black transition-colors hover:bg-black hover:text-white sm:text-sm"
                   >
                     Découvrir
-                  </Link>
+                  </ProductLink>
                 </div>
               </div>
             );

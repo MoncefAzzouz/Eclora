@@ -9,7 +9,7 @@ import { resolvePages } from '@/lib/site-pages';
 import { viberLink } from '@/lib/contact-channels';
 
 export default function ContactWidget() {
-  const { data } = useAsyncData(() => shopApi.settings());
+  const { data } = useAsyncData(() => shopApi.navigationSettings());
   const contact = resolvePages(data?.pages).contact;
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null), trigger = useRef<HTMLButtonElement>(null);

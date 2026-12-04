@@ -4,3 +4,4 @@ dist/
 
 # Admin-uploaded images (runtime data, not source)
 uploads/
+.cache/

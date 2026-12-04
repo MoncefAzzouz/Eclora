@@ -353,6 +353,27 @@ the password — `scripts/deploy-media.sh --install-key` generates one and autho
 the script uses it automatically once present. Note that repeated password logins can trip
 fail2ban and lock port 22 for a few minutes.
 
+## Storefront performance
+
+- Carousel and promotion photos activate near the viewport; horizontal clipping
+  is included. Off-screen/hidden-tab autoplay pauses and respects reduced motion.
+- Product links prepare the complete route and matching main-photo size on
+  hover, focus or touch. Data Saver/2G skips speculative requests. Product pages
+  have a loading skeleton; prices, stock and checkout still use fresh API reads.
+- Public navigation labels/settings share a 60-second browser cache, seeded
+  from homepage SSR data. Admin category, brand and settings saves invalidate it
+  across tabs in the same browser. Checkout does not use this settings cache.
+- The API caches immutable R2 originals under `backend/.cache/r2-originals`,
+  with a 512 MiB image budget. Concurrent reads share one download; a restart
+  retains cached files. Disk errors fall back to the R2 stream. R2 stays private
+  and remains the source of truth. Keep `.cache` outside disposable releases.
+- Preserve `front-end/.next/cache/images` across releases. Mobile fallback hero
+  crops are fingerprinted WebP files; their 22% focal point matches the artwork.
+- The VPS currently serves images directly. An external Cloudflare CDN still
+  requires access to the domain's Cloudflare/DNS configuration; the R2 upload
+  credential alone does not provide that. Cache only public image assets, never
+  admin, account, cart/checkout responses or the launch/preview gate.
+
 ## Not done yet
 
 - Customer accounts (sign-up / login / order history). Guests can order and track today.

@@ -15,6 +15,7 @@ import { Product } from '@/data/products';
 import { STOCK_TONE, stockLabel } from '@/components/ProductCard';
 import ProductReviews from '@/components/ProductReviews';
 import StoreImage from '@/components/StoreImage';
+import { PRODUCT_MAIN_SIZES } from '@/lib/shop/image-source';
 
 interface ProductDetailPageProps {
   product: Product;
@@ -139,7 +140,7 @@ export default function ProductDetailPage({
                 alt={`${product.title}${!previewImage && selectedReference?.images?.length ? ` — Référence ${selectedReference.name}` : ''}`}
                 data-testid="product-main-image"
                 fill
-                sizes="(min-width: 1440px) 640px, (min-width: 1024px) 45vw, (min-width: 640px) calc(100vw - 176px), calc(100vw - 80px)"
+                sizes={PRODUCT_MAIN_SIZES}
                 loading="eager"
                 fetchPriority="high"
                 className="object-contain p-6 transition-all duration-300"

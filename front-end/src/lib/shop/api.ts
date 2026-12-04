@@ -1,6 +1,7 @@
 // Storefront data layer. Talks to the public backend API (no account required)
 // and maps rows into the `Product` shape the existing components already use.
 import type { Product, Shade } from '@/data/products';
+import { publicResource } from '../public-resource';
 
 // Relative by default, and deliberately so: NEXT_PUBLIC_* values are inlined
 // into the browser bundle at build time, so an absolute URL here would hard-code
@@ -228,10 +229,12 @@ export interface HomePayload {
 
 // Share simultaneous settings reads without retaining stale admin content.
 let settingsRequest: Promise<ShopSettings> | undefined;
+const navigationSettings = publicResource(() => request<ShopSettings>('/shop/settings'));
 
 export const shopApi = {
   home: () => request<HomePayload>('/shop/home'),
   settings: () => settingsRequest ??= request<ShopSettings>('/shop/settings').finally(() => { settingsRequest = undefined; }),
+  navigationSettings: () => navigationSettings.load(),
   contact: (body: { name: string; email: string; phone: string; message: string; website: string }) =>
     request<{ ok: boolean }>('/shop/contact', { method: 'POST', body: JSON.stringify(body) }),
   categories: () => request<ApiCategory[]>('/shop/categories'),

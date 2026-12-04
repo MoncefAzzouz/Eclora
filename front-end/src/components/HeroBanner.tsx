@@ -1,9 +1,12 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import StoreImage from '@/components/StoreImage';
 import Link from 'next/link';
 import type { ApiBanner } from '@/lib/shop/api';
+import { getImageProps } from 'next/image';
+import { mobileHeroArtwork } from '@/lib/shop/hero-artwork';
+import { useVisibleAutoplay } from '@/lib/useVisibleAutoplay';
 
 interface HeroBannerProps {
   onDiscover: () => void;
@@ -33,16 +36,20 @@ const FALLBACK_BANNERS: ApiBanner[] = [
 ];
 
 export default function HeroBanner({ onDiscover, banners }: HeroBannerProps) {
+  const root = useRef<HTMLElement>(null);
+  const canAnimate = useVisibleAutoplay(root);
   const slides = banners?.length ? banners : FALLBACK_BANNERS;
   const [activeIndex, setActiveIndex] = useState(0);
   const currentIndex = activeIndex % slides.length;
   const banner = slides[currentIndex]!;
+  const mobileSrc = mobileHeroArtwork[banner.imageUrl];
+  const mobileImage = mobileSrc ? getImageProps({ src: mobileSrc, alt: banner.title, fill: true, sizes: '522px', quality: 75 }).props : undefined;
 
   useEffect(() => {
-    if (slides.length < 2) return;
+    if (slides.length < 2 || !canAnimate) return;
     const timer = window.setInterval(() => setActiveIndex((current) => (current + 1) % slides.length), 5500);
     return () => window.clearInterval(timer);
-  }, [slides.length]);
+  }, [slides.length, canAnimate]);
 
   const eyebrow = banner?.subtitle || 'The Eclora edit';
   const title = banner?.title || 'Beauty, in every form.';
@@ -63,10 +70,12 @@ export default function HeroBanner({ onDiscover, banners }: HeroBannerProps) {
   );
 
   return (
-    <section className="relative w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 mt-3 sm:mt-6">
+    <section ref={root} className="relative w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 mt-3 sm:mt-6">
       {/* Mobile crops to the model; from sm up the container matches the artwork's
           native 2172x724 so the full composition stays uncropped. */}
       <div className="relative isolate flex min-h-[420px] overflow-hidden rounded-2xl bg-[#1d6f72] shadow-[0_24px_70px_rgba(16,64,66,0.22)] sm:min-h-0 sm:aspect-[2172/724] sm:rounded-3xl">
+        <picture>
+        {mobileImage && <source media="(max-width: 479px)" srcSet={mobileImage.srcSet} sizes={mobileImage.sizes} />}
         <StoreImage
           key={banner.id}
           src={banner.imageUrl}
@@ -78,6 +87,7 @@ export default function HeroBanner({ onDiscover, banners }: HeroBannerProps) {
           quality={75}
           className="object-cover object-[22%_center] sm:object-center"
         />
+        </picture>
 
         {/* Scrim sits under the copy only: bottom on mobile, right on desktop,
             so neither the model nor the bottle is washed out. */}

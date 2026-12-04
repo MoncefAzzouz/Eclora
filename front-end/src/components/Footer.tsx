@@ -29,7 +29,7 @@ const LINK = 'text-white font-medium leading-7 transition-colors hover:underline
 
 export default function Footer() {
   const categories = useCategories();
-  const { data: settings } = useAsyncData(() => shopApi.settings());
+  const { data: settings } = useAsyncData(() => shopApi.navigationSettings());
   const socials = (Object.keys(ICONS) as (keyof typeof ICONS)[]).filter((k) => settings?.socials[k]?.trim());
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });

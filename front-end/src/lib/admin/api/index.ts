@@ -22,6 +22,7 @@ import type {
   Subcategory,
   YalidineStatus,
 } from '@/types/admin';
+import { invalidatePublicResources } from '@/lib/public-resource';
 
 // Relative by default — see the note in src/lib/shop/api.ts.
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? '/api';
@@ -83,6 +84,7 @@ async function request<T>(path: string, { method = 'GET', body, token, signal }:
   }
 
   if (response.ok && method !== 'GET' && /^\/admin\/(categories|brands)(\/|$)/.test(path)) referenceCache.clear();
+  if (response.ok && method !== 'GET' && /^\/admin\/(categories|brands|settings)(\/|$)/.test(path)) invalidatePublicResources();
   if (response.status === 204) return undefined as T;
 
   const text = await response.text();

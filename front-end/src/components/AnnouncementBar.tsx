@@ -14,7 +14,7 @@ interface AnnouncementBarProps {
 
 /** Shows the admin's announcement. Pages that already have it pass `text`; others let it load. */
 export default function AnnouncementBar({ text, texts, intervalSeconds }: AnnouncementBarProps) {
-  const { data } = useAsyncData(async () => (text === undefined && texts === undefined ? shopApi.settings() : null), [text, texts]);
+  const { data } = useAsyncData(async () => (text === undefined && texts === undefined ? shopApi.navigationSettings() : null), [text, texts]);
   const messages = (texts ?? (text !== undefined ? [text] : data?.announcementTexts ?? [data?.announcementText ?? ''])).map((value) => value.trim()).filter(Boolean).slice(0, 3);
   const seconds = Math.min(60, Math.max(1, intervalSeconds ?? data?.announcementInterval ?? 6));
   if (!messages.length) return null;

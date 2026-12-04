@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
   // browser route cache short; a normal request always reads the current API.
   experimental: { staleTimes: { dynamic: 0, static: 30 } },
   images: {
-    qualities: [75, 90],
+    qualities: [65, 75, 90],
     // Banner and product images may also be URLs pasted from elsewhere.
     remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }],
   },

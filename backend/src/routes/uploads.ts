@@ -8,10 +8,12 @@ import { Router } from 'express';
 import multer from 'multer';
 import { badRequest, handler } from '../lib/http.js';
 import { r2Storage, uploadObjectKey } from '../lib/r2.js';
+import { imageCache } from '../lib/image-cache.js';
 
 /** Local fallback for development and files uploaded before R2 was enabled. */
 export const UPLOAD_DIR = path.resolve(process.cwd(), 'uploads');
 mkdirSync(UPLOAD_DIR, { recursive: true });
+const originals = imageCache(path.resolve(process.cwd(), '.cache/r2-originals'));
 
 // Only raster formats the storefront can render. SVG is deliberately excluded:
 // it can carry script, and these files are served from our own origin.
@@ -52,6 +54,28 @@ uploadImagesRouter.get('/:filename', handler(async (req, res, next) => {
 
   try {
     const input = { Bucket: r2Storage.bucket, Key: uploadObjectKey(filename) };
+    if (req.method !== 'HEAD') {
+      try {
+        const image = await originals.get(filename, async () => {
+          const object = await r2Storage!.client.send(new GetObjectCommand(input));
+          if (!object.Body) throw new Error('R2 returned no image stream');
+          return { body: Buffer.from(await object.Body.transformToByteArray()), etag: object.ETag, lastModified: object.LastModified?.toISOString() };
+        });
+        const extension = path.extname(filename).toLowerCase();
+        res.setHeader('Content-Type', [...ALLOWED].find(([, ext]) => ext === extension)?.[0] ?? 'image/jpeg');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        if (image.etag) res.setHeader('ETag', image.etag);
+        if (image.lastModified) res.setHeader('Last-Modified', new Date(image.lastModified).toUTCString());
+        if (req.fresh) { res.status(304).end(); return; }
+        res.setHeader('Content-Length', image.body.length);
+        res.end(image.body);
+        return;
+      } catch (error) {
+        // Disk-full/read-only cache must never prevent an R2 image read.
+        if (!['ENOSPC', 'EACCES', 'EROFS', 'EDQUOT', 'EIO'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
+      }
+    }
     const object = req.method === 'HEAD'
       ? await r2Storage.client.send(new HeadObjectCommand(input))
       : await r2Storage.client.send(new GetObjectCommand(input));
