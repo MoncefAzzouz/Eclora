@@ -16,22 +16,25 @@ export function useAsyncData<T>(fetcher: () => Promise<T>, deps: unknown[] = [])
   const key = JSON.stringify(deps);
   const [state, setState] = useState<State<T>>({ key: null, data: null, error: null });
   const fetcherRef = useRef(fetcher);
+  const requestId = useRef(0);
 
   useEffect(() => {
     fetcherRef.current = fetcher;
   });
 
   const run = useCallback(async (k: string) => {
+    const id = ++requestId.current;
     try {
       const data = await fetcherRef.current();
-      setState({ key: k, data, error: null });
+      if (id === requestId.current) setState({ key: k, data, error: null });
     } catch (e) {
-      setState({ key: k, data: null, error: e instanceof Error ? e.message : 'Erreur inconnue' });
+      if (id === requestId.current) setState({ key: k, data: null, error: e instanceof Error ? e.message : 'Erreur inconnue' });
     }
   }, []);
 
   useEffect(() => {
     run(key);
+    return () => { requestId.current++; };
   }, [key, run]);
 
   const reload = useCallback(() => run(key), [run, key]);

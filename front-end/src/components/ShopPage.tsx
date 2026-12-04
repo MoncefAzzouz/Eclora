@@ -1,11 +1,9 @@
 'use client';
 
-// Product listing with filters, used by category pages, brand pages and search.
-// The page's base query (category / subcategory / brand / text) is sent to the
-// API once; brand, price, availability and sort are then applied instantly in
-// the browser, with counts that match what is on screen.
-import React, { useMemo, useState } from 'react';
+// Catalogue filters and pagination are applied by the API across all matching products.
+import React, { useState } from 'react';
 import Link from 'next/link';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react';
 import ProductCard from '@/components/ProductCard';
 import { shopApi, toProduct, type ProductQuery } from '@/lib/shop/api';
@@ -63,65 +61,45 @@ export default function ShopPage({
 }: ShopPageProps) {
   const cart = useCart();
   const { wishlist, toggle: toggleWishlist } = useWishlist();
-  const { data, loading, error } = useAsyncData(async () => {
-    const res = await shopApi.products({ ...query, limit: 500 });
-    const products = [...res.products];
-    while (products.length < res.total) {
-      const next = await shopApi.products({ ...query, limit: 500, offset: products.length });
-      if (!next.products.length) break;
-      products.push(...next.products);
-    }
-    return products.map(toProduct);
-  }, [query]);
-
-  const [brands, setBrands] = useState<string[]>([]);
+  const pathname = usePathname();
+  const params = useSearchParams();
   const [brandSearch, setBrandSearch] = useState('');
-  const [range, setRange] = useState<number | null>(null);
-  const [customMin, setCustomMin] = useState('');
-  const [customMax, setCustomMax] = useState('');
-  const [inStockOnly, setInStockOnly] = useState(false);
-  const [sort, setSort] = useState<Sort>('new');
   const [drawerOpen, setDrawerOpen] = useState(false);
-
-  const all = useMemo(() => data ?? [], [data]);
-
-  const brandFacets = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const p of all) counts.set(p.brand, (counts.get(p.brand) ?? 0) + 1);
-    return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([name, count]) => ({ name, count }));
-  }, [all]);
-
-  const priceBounds = useMemo(() => {
-    const min = customMin ? Number(customMin) : range !== null ? PRICE_RANGES[range]!.min : 0;
-    const max = customMax ? Number(customMax) : range !== null ? PRICE_RANGES[range]!.max : Infinity;
-    return { min, max };
-  }, [range, customMin, customMax]);
-
-  const shown = useMemo(() => {
-    const list = all.filter(
-      (p) =>
-        (brands.length === 0 || brands.includes(p.brand)) &&
-        (p.priceValue ?? 0) >= priceBounds.min &&
-        (p.priceValue ?? 0) <= priceBounds.max &&
-        (!inStockOnly || (p.stock ?? 1) > 0)
-    );
-    // Data arrives newest-first; available products stay ahead of sold-out ones.
-    const sorted = [...list];
-    if (sort === 'price-asc') sorted.sort((a, b) => (a.priceValue ?? 0) - (b.priceValue ?? 0));
-    if (sort === 'price-desc') sorted.sort((a, b) => (b.priceValue ?? 0) - (a.priceValue ?? 0));
-    if (sort === 'rating') sorted.sort((a, b) => b.rating - a.rating);
-    if (sort === 'name') sorted.sort((a, b) => a.title.localeCompare(b.title));
-    return sorted.sort((a, b) => Number((a.stock ?? 1) <= 0) - Number((b.stock ?? 1) <= 0));
-  }, [all, brands, priceBounds, inStockOnly, sort]);
-
-  const activeCount = brands.length + (range !== null || customMin || customMax ? 1 : 0) + (inStockOnly ? 1 : 0);
-  const reset = () => {
-    setBrands([]);
-    setRange(null);
-    setCustomMin('');
-    setCustomMax('');
-    setInStockOnly(false);
+  const brands = (params.get('marques') ?? '').split(',').filter(Boolean);
+  const rangeValue = Number(params.get('prix'));
+  const range = params.has('prix') && Number.isInteger(rangeValue) && PRICE_RANGES[rangeValue] ? rangeValue : null;
+  const customMin = (params.get('min') ?? '').replace(/\D/g, '');
+  const customMax = (params.get('max') ?? '').replace(/\D/g, '');
+  const inStockOnly = params.get('stock') === '1';
+  const sort = (SORTS.some(s => s.value === params.get('tri')) ? params.get('tri') : 'new') as Sort;
+  const page = Math.min(100000, Math.max(1, Math.floor(Number(params.get('page')) || 1)));
+  const pageSize = 24;
+  const update = (values: Record<string, string | null>) => {
+    const next = new URLSearchParams(params.toString());
+    next.delete('page');
+    for (const [key, value] of Object.entries(values)) value ? next.set(key, value) : next.delete(key);
+    window.history.replaceState(null, '', `${pathname}${next.size ? `?${next}` : ''}`);
   };
+  const hrefForPage = (number: number) => {
+    const next = new URLSearchParams(params.toString());
+    number > 1 ? next.set('page', String(number)) : next.delete('page');
+    return `${pathname}${next.size ? `?${next}` : ''}#catalogue`;
+  };
+  const selectedRange = range !== null ? PRICE_RANGES[range] : undefined;
+  const request = {
+    ...query, brand: hideBrandFilter ? query.brand : brands.join(',') || query.brand,
+    minPrice: customMin ? Number(customMin) : selectedRange?.min,
+    maxPrice: customMax ? Number(customMax) : selectedRange && Number.isFinite(selectedRange.max) ? selectedRange.max : undefined,
+    inStock: inStockOnly || undefined, sort, limit: pageSize, offset: (page - 1) * pageSize,
+  };
+  const { data, loading, error } = useAsyncData(() => shopApi.products(request), [request]);
+  const { data: facetData } = useAsyncData(() => shopApi.products({ ...query, limit: 1, facets: true }), [query]);
+  const brandFacets = facetData?.brands ?? [];
+  const shown = (data?.products ?? []).map(toProduct);
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const activeCount = brands.length + (range !== null || customMin || customMax ? 1 : 0) + (inStockOnly ? 1 : 0);
+  const reset = () => update({ marques: null, prix: null, min: null, max: null, stock: null });
 
   const filters = (
     <div className="space-y-6">
@@ -147,8 +125,8 @@ export default function ShopPage({
                   <span className="flex min-w-0 items-center gap-2.5">
                     <input
                       type="checkbox"
-                      checked={brands.includes(b.name)}
-                      onChange={() => setBrands((cur) => (cur.includes(b.name) ? cur.filter((x) => x !== b.name) : [...cur, b.name]))}
+                      checked={brands.includes(b.slug)}
+                      onChange={() => update({ marques: (brands.includes(b.slug) ? brands.filter(x => x !== b.slug) : [...brands, b.slug]).join(',') })}
                       className="h-4 w-4 rounded border-gray-300 accent-black"
                     />
                     <span className="truncate font-semibold text-gray-800">{b.name}</span>
@@ -170,9 +148,7 @@ export default function ShopPage({
                 name="price-range"
                 checked={range === i && !customMin && !customMax}
                 onChange={() => {
-                  setRange(i);
-                  setCustomMin('');
-                  setCustomMax('');
+                  update({ prix: String(i), min: null, max: null });
                 }}
                 className="h-4 w-4 accent-black"
               />
@@ -184,7 +160,7 @@ export default function ShopPage({
           <input
             inputMode="numeric"
             value={customMin}
-            onChange={(e) => setCustomMin(e.target.value.replace(/\D/g, ''))}
+            onChange={(e) => update({ min: e.target.value.replace(/\D/g, ''), prix: null })}
             placeholder="Min DA"
             aria-label="Prix minimum"
             className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-black"
@@ -193,7 +169,7 @@ export default function ShopPage({
           <input
             inputMode="numeric"
             value={customMax}
-            onChange={(e) => setCustomMax(e.target.value.replace(/\D/g, ''))}
+            onChange={(e) => update({ max: e.target.value.replace(/\D/g, ''), prix: null })}
             placeholder="Max DA"
             aria-label="Prix maximum"
             className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-black"
@@ -204,7 +180,7 @@ export default function ShopPage({
       <section>
         <h3 className="mb-3 text-sm font-extrabold">Disponibilité</h3>
         <label className="flex cursor-pointer items-center gap-2.5 text-sm">
-          <input type="checkbox" checked={inStockOnly} onChange={(e) => setInStockOnly(e.target.checked)} className="h-4 w-4 accent-black" />
+          <input type="checkbox" checked={inStockOnly} onChange={(e) => update({ stock: e.target.checked ? '1' : null })} className="h-4 w-4 accent-black" />
           <span className="font-semibold text-gray-800">En stock uniquement</span>
         </label>
       </section>
@@ -215,7 +191,7 @@ export default function ShopPage({
     <div className="relative">
       <select
         value={sort}
-        onChange={(e) => setSort(e.target.value as Sort)}
+        onChange={(e) => update({ tri: e.target.value })}
         aria-label="Trier par"
         className="cursor-pointer appearance-none rounded-xl border border-gray-300 bg-white px-4 py-2 pr-8 text-sm font-bold text-black outline-none focus:ring-1 focus:ring-black"
       >
@@ -229,7 +205,7 @@ export default function ShopPage({
     </div>
   );
 
-  const countLabel = loading && !data ? 'Chargement...' : `${shown.length} produit${shown.length > 1 ? 's' : ''}`;
+  const countLabel = loading && !data ? 'Chargement...' : `${total} produit${total > 1 ? 's' : ''}`;
 
   return (
     <div className="bg-white pb-24 text-black">
@@ -298,9 +274,9 @@ export default function ShopPage({
             {filters}
           </aside>
 
-          <section className="lg:col-span-9">
+          <section id="catalogue" className="scroll-mt-32 lg:col-span-9">
             <div className="mb-5 flex items-center justify-between">
-              <span className="text-sm font-extrabold">{countLabel}</span>
+              <span className="text-sm font-extrabold" aria-live="polite">{countLabel}{!loading && total > 0 && page <= totalPages && <span className="ml-2 text-xs font-normal text-gray-500">({(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)})</span>}</span>
               <div className="hidden items-center gap-2 lg:flex">
                 <span className="text-xs text-gray-500">Trier par</span>
                 {sortSelect}
@@ -309,9 +285,9 @@ export default function ShopPage({
 
             {error && <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
 
-            {!loading && !error && shown.length === 0 && (
+            {!loading && !error && shown.length === 0 && page <= totalPages && (
               <div className="py-16 text-center">
-                <p className="text-sm text-gray-500">{all.length > 0 ? 'Aucun produit ne correspond à ces filtres.' : emptyMessage}</p>
+                <p className="text-sm text-gray-500">{activeCount > 0 ? 'Aucun produit ne correspond à ces filtres.' : emptyMessage}</p>
                 {activeCount > 0 && (
                   <button onClick={reset} className="mt-4 rounded-full bg-black px-5 py-2.5 text-sm font-bold text-white">
                     Effacer les filtres
@@ -331,6 +307,17 @@ export default function ShopPage({
                 />
               ))}
             </div>
+            {!loading && !error && totalPages > 1 && (
+              <nav aria-label="Pagination des produits" className="mt-10 flex flex-wrap items-center justify-center gap-2">
+                {page > 1 && <Link href={hrefForPage(page - 1)} className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-semibold">Précédent</Link>}
+                {Array.from(new Set([1, ...Array.from({ length: 5 }, (_, i) => page + i - 2).filter(n => n > 1 && n < totalPages), totalPages])).sort((a, b) => a - b).map((number, i, numbers) => <React.Fragment key={number}>
+                  {i > 0 && number - numbers[i - 1]! > 1 && <span className="px-1 text-gray-400">…</span>}
+                  <Link href={hrefForPage(number)} aria-label={`Page ${number}`} aria-current={number === page ? 'page' : undefined} className={`min-w-10 rounded-lg border px-3 py-2 text-center text-sm font-bold ${number === page ? 'border-[#f05b2a] bg-[#f05b2a] text-white' : 'border-gray-200 hover:border-[#f05b2a]'}`}>{number}</Link>
+                </React.Fragment>)}
+                {page < totalPages && <Link href={hrefForPage(page + 1)} className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-semibold">Suivant</Link>}
+              </nav>
+            )}
+            {!loading && !error && page > totalPages && <p className="mt-6 text-center text-sm">Cette page n’existe plus. <Link className="font-bold underline" href={hrefForPage(1)}>Revenir à la première page</Link></p>}
           </section>
         </div>
       </div>
@@ -351,7 +338,7 @@ export default function ShopPage({
               </button>
             )}
             <button onClick={() => setDrawerOpen(false)} className="flex-1 rounded-xl bg-black py-3.5 text-sm font-bold uppercase tracking-wide text-white">
-              Voir {shown.length} produit{shown.length > 1 ? 's' : ''}
+              Voir {total} produit{total > 1 ? 's' : ''}
             </button>
           </div>
         </div>

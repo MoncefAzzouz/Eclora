@@ -247,7 +247,7 @@ export const shopApi = {
         .filter(([, v]) => v !== undefined && v !== '' && v !== false)
         .map(([k, v]) => [k, v === true ? '1' : String(v)])
     );
-    return request<{ total: number; products: ApiProduct[] }>(`/shop/products${query.toString() ? `?${query}` : ''}`);
+    return request<{ total: number; products: ApiProduct[]; brands?: { slug: string; name: string; count: number }[] }>(`/shop/products${query.toString() ? `?${query}` : ''}`);
   },
   product: (idOrSlug: string) => request<ApiProduct>(`/shop/products/${encodeURIComponent(idOrSlug)}`),
   relatedProducts: (id: string, signal?: AbortSignal) => request<ApiProduct[]>(`/shop/products/${encodeURIComponent(id)}/related`, { signal }),
@@ -291,6 +291,7 @@ export interface ProductQuery {
   sort?: string;
   limit?: number;
   offset?: number;
+  facets?: boolean;
 }
 
 export interface WilayaDelivery {

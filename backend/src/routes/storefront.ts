@@ -173,6 +173,7 @@ shopRouter.get(
         sort: z.enum(['new', 'price-asc', 'price-desc', 'rating', 'name']).optional(),
         limit: z.coerce.number().int().positive().max(500).optional(),
         offset: z.coerce.number().int().min(0).optional(),
+        facets: z.enum(['1']).optional(),
       })
       .parse(req.query);
 
@@ -224,7 +225,13 @@ shopRouter.get(
       prisma.product.count({ where }),
       prisma.product.findMany({ where, include: listInclude, orderBy: [orderBy, { id: 'asc' }], skip: query.offset ?? 0, take: query.limit ?? 200 }),
     ]);
-    res.json({ total, products: products.map(listItem) });
+    const facets = query.facets ? await prisma.product.findMany({ where, select: { brand: { select: { slug: true, name: true } } } }) : [];
+    const counts = new Map<string, { slug: string; name: string; count: number }>();
+    for (const { brand } of facets) {
+      const entry = counts.get(brand.slug) ?? { ...brand, count: 0 };
+      entry.count++; counts.set(brand.slug, entry);
+    }
+    res.json({ total, products: products.map(listItem), ...(query.facets ? { brands: [...counts.values()].sort((a, b) => a.name.localeCompare(b.name)) } : {}) });
   })
 );
 
