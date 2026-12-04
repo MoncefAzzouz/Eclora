@@ -124,7 +124,7 @@ export default function ProductCarousel({
           ref={carouselRef}
           data-product-track
           onScroll={handleScroll}
-          className="no-scrollbar col-start-2 row-start-1 flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto pb-5 pt-1 sm:gap-4"
+          className="no-scrollbar col-start-2 row-start-1 flex min-w-0 snap-x snap-mandatory gap-2 overflow-x-auto pb-5 pt-1 sm:gap-4"
         >
           {products.map((product) => {
             const isWishlisted = wishlist.includes(product.id);
@@ -132,7 +132,7 @@ export default function ProductCarousel({
             return (
               <div
                 key={product.id}
-                className="group/card relative flex w-full flex-none snap-start flex-col justify-between rounded-lg border border-gray-300 bg-white p-2.5 transition-colors hover:border-gray-400 sm:w-[calc((100%-1rem)/2)] sm:p-3 md:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-4rem)/5)]"
+                className="group/card relative flex min-w-0 w-[calc((100%-0.5rem)/2)] flex-none snap-start flex-col justify-between rounded-lg border border-gray-300 bg-white p-2 transition-colors hover:border-gray-400 sm:w-[calc((100%-1rem)/2)] sm:p-3 md:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-4rem)/5)]"
               >
                 <div>
                   {/* Top Badges & Wishlist Button */}
@@ -163,13 +163,13 @@ export default function ProductCarousel({
                   {/* Product Image Link */}
                   <ProductLink
                     product={product}
-                    className="relative my-1.5 flex h-[180px] w-full cursor-pointer items-center justify-center overflow-hidden bg-white sm:h-[210px]"
+                    className="relative my-1.5 flex h-[150px] w-full cursor-pointer items-center justify-center overflow-hidden bg-white sm:h-[210px]"
                   >
                     <ViewportImage
                       src={product.image}
                       alt={product.title}
                       fill
-                      sizes="(min-width: 768px) 280px, (min-width: 640px) 255px, 235px"
+                      sizes="(min-width: 768px) 280px, (min-width: 640px) 255px, calc((100vw - 128px) / 2)"
                       quality={65}
                       className="h-full w-full scale-[1.3] object-contain transition-transform duration-300 group-hover/card:scale-[1.36]"
                     />
@@ -177,7 +177,7 @@ export default function ProductCarousel({
 
                   {/* Product Info */}
                   <div className="mt-2">
-                    <div className="text-[11px] font-black uppercase tracking-wide text-black sm:text-xs">
+                    <div className="break-words text-[11px] font-black uppercase tracking-wide text-black sm:text-xs">
                       {product.brand}
                     </div>
                     <ProductLink
@@ -191,7 +191,7 @@ export default function ProductCarousel({
                     )}
 
                     {/* Price Display */}
-                    <div className="mt-2 flex items-baseline gap-2">
+                    <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                       <span className="text-base font-extrabold text-black sm:text-lg">
                         {product.price}
                       </span>
@@ -203,10 +203,10 @@ export default function ProductCarousel({
                     </div>
 
                     {/* Rating & Reviews */}
-                    <div className="mt-1 flex items-center gap-1 text-xs">
+                    <div className="mt-1 flex flex-wrap items-center gap-1 text-xs">
                       <div className="flex text-black">
                         {[...Array(5)].map((_, i) => (
-                          <Star key={i} className="h-3.5 w-3.5 fill-black text-black" />
+                          <Star key={i} className="h-3 w-3 fill-black text-black sm:h-3.5 sm:w-3.5" />
                         ))}
                       </div>
                       <span className="text-[10px] font-normal text-gray-500 sm:text-[11px]">
