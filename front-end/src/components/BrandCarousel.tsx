@@ -65,6 +65,7 @@ function BrandTrack({ brands }: { brands: ApiBrand[] }) {
       <h2 className="text-xl font-black tracking-tight sm:text-[28px]">Nos marques</h2>
       <Link href="/marques" className="shrink-0 rounded-lg border border-gray-300 px-4 py-1.5 text-xs font-bold hover:border-black sm:text-sm">Voir toutes les marques</Link>
     </div>
+    <div className="relative">
     <div ref={track} data-brand-track onScroll={() => {
       const element = track.current;
       if (!element) return;
@@ -81,10 +82,11 @@ function BrandTrack({ brands }: { brands: ApiBrand[] }) {
         {brand.logoUrl ? <span className="relative block h-full w-full"><ViewportImage src={brand.logoUrl} alt="" fill sizes="180px" className="object-contain" /></span> : <span className="text-center text-lg font-bold uppercase tracking-wide">{brand.name}</span>}
       </div>)}
     </div>
-    {pages > 1 && <div className="mt-4 flex items-center justify-center gap-4">
-      <button type="button" onClick={() => go((page - 1 + pages) % pages)} aria-label="Marques précédentes" className="rounded-full border border-gray-200 p-2 hover:border-black"><ChevronLeft className="h-5 w-5" /></button>
-      <span className="text-xs font-semibold text-gray-500">{page + 1} / {pages}</span>
-      <button type="button" onClick={() => go(page + 1)} aria-label="Marques suivantes" className="rounded-full bg-black p-2 text-white"><ChevronRight className="h-5 w-5" /></button>
-    </div>}
+    {pages > 1 && <>
+      <button type="button" onClick={() => go((page - 1 + pages) % pages)} aria-label="Marques précédentes" className="absolute -left-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-gray-200 bg-white/95 shadow-md hover:border-black sm:-left-5"><ChevronLeft className="h-5 w-5" /></button>
+      <button type="button" onClick={() => go(page + 1)} aria-label="Marques suivantes" className="absolute -right-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black text-white shadow-md sm:-right-5"><ChevronRight className="h-5 w-5" /></button>
+    </>}
+    </div>
+    {pages > 1 && <p className="mt-3 text-center text-xs font-semibold text-gray-500">{page + 1} / {pages}</p>}
   </section>;
 }
