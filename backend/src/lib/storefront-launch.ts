@@ -1,7 +1,7 @@
 import type { RequestHandler } from 'express';
 
-/** Midnight in Algeria on 5 December 2026. Keep the frontend cutoff in sync. */
-export const DEFAULT_LAUNCH_AT = '2026-12-05T00:00:00+01:00';
+/** 10:00 AM in Algeria on 5 December 2026. Keep the frontend cutoff in sync. */
+export const DEFAULT_LAUNCH_AT = '2026-12-05T10:00:00+01:00';
 
 export function launchDeadline(): number {
   const configured = Date.parse(process.env.STOREFRONT_LAUNCH_AT ?? DEFAULT_LAUNCH_AT);

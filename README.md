@@ -14,7 +14,7 @@ Eclora/
 
 ### Surprise reveal — 5 December 2026
 
-Until **5 December 2026 at 00:00 Africa/Algiers** (4 December at 23:00 UTC),
+Until **5 December 2026 at 10:00 AM Africa/Algiers** (5 December at 09:00 UTC),
 the public website shows a full-page countdown. Next.js Proxy also gates direct
 category, product, account and checkout links. Public `/api/shop/*` requests return
 503 with a launch date and no-store headers, while `/admin`, admin APIs, uploads

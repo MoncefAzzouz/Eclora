@@ -9,6 +9,7 @@ test('all public pages are gated, without blocking admin or required assets', (t
   const previous = process.env.STOREFRONT_LAUNCH_AT;
   delete process.env.STOREFRONT_LAUNCH_AT;
   const cutoff = launchDeadline();
+  assert.equal(cutoff, Date.parse('2026-12-05T09:00:00Z'));
   let now = cutoff - 1;
   t.mock.method(Date, 'now', () => now);
   try {

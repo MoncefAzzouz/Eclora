@@ -15,7 +15,7 @@ export default function LaunchPage({ deadline, serverNow }: { deadline: number; 
       <p className={styles.eyebrow}>Gardez la surprise</p>
       <h1 id="launch-heading" className={styles.heading}>Quelque chose <span>de beau<br className={styles.desktopBreak} /> se prépare.</span></h1>
       <p className={styles.intro}>Le grand rendez-vous Eclora arrive le 5 décembre.</p>
-      <p className={styles.date}><CalendarDays aria-hidden="true" /><time dateTime={new Date(deadline).toISOString()}>Rendez-vous le 5 décembre</time></p>
+      <p className={styles.date}><CalendarDays aria-hidden="true" /><time dateTime={new Date(deadline).toISOString()}>Rendez-vous le 5 décembre à 10h00</time></p>
       <LaunchCountdown deadline={deadline} serverNow={serverNow} />
       <div className={styles.rule} aria-hidden="true" />
       <p className={styles.note}>Encore un peu de patience…<br className={styles.mobileBreak} /> la surprise en vaut la peine.</p>

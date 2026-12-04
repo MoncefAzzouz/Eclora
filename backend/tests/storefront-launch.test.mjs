@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { DEFAULT_LAUNCH_AT, launchDeadline, launchStatus, storefrontLaunchGate } from '../dist/lib/storefront-launch.js';
 
-test('public browsing and checkout stay closed until midnight in Algeria, then reopen without a restart', async (t) => {
+test('public browsing and checkout stay closed until 10:00 AM in Algeria, then reopen without a restart', async (t) => {
   const previous = process.env.STOREFRONT_LAUNCH_AT;
   delete process.env.STOREFRONT_LAUNCH_AT;
-  const cutoff = Date.parse('2026-12-04T23:00:00Z');
+  const cutoff = Date.parse('2026-12-05T09:00:00Z');
   assert.equal(Date.parse(DEFAULT_LAUNCH_AT), cutoff);
   let now = cutoff - 1000;
   t.mock.method(Date, 'now', () => now);
@@ -25,7 +25,7 @@ test('public browsing and checkout stay closed until midnight in Algeria, then r
     assert.equal(blocked.status, 503);
     assert.equal((await blocked.json()).code, 'storefront_not_open');
     assert.equal(blocked.headers.get('cache-control'), 'no-store');
-    assert.equal(blocked.headers.get('retry-after'), 'Fri, 04 Dec 2026 23:00:00 GMT');
+    assert.equal(blocked.headers.get('retry-after'), 'Sat, 05 Dec 2026 09:00:00 GMT');
     assert.equal((await fetch(`${base}/api/shop/orders`, { method: 'POST' })).status, 503);
     assert.equal(writes, 0);
     assert.equal((await fetch(`${base}/api/admin/fixture`)).status, 200);
