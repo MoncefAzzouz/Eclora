@@ -419,7 +419,10 @@ const checkoutSchema = z.object({
     .string()
     .transform(normalizePhone)
     .refine((p) => /^0[5-7]\d{8}$/.test(p) || /^0[2-4]\d{7}$/.test(p), 'Numéro de téléphone invalide (ex. 0550 12 34 56)'),
-  customerEmail: z.string().email('Email invalide').optional().or(z.literal('')),
+  customerEmail: z.preprocess(
+    (value) => typeof value === 'string' ? value.trim() || undefined : value === null ? undefined : value,
+    z.string().email('Email invalide').optional()
+  ),
   wilayaCode: z.number().int().min(1).max(99),
   commune: z.string().trim().optional().default(''),
   communeId: z.number().int().nullish(),

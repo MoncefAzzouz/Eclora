@@ -69,7 +69,7 @@ export default function CheckoutPage() {
       ...f,
       customerName: f.customerName || customer.name,
       customerPhone: f.customerPhone || customer.phone,
-      customerEmail: f.customerEmail || customer.email,
+      customerEmail: f.customerEmail || customer.email || '',
       address: f.address || customer.address,
     }));
   }
@@ -298,7 +298,8 @@ export default function CheckoutPage() {
                 </label>
                 <label className="block">
                   <Label icon={UserRound}>Email (optionnel)</Label>
-                  <input type="email" autoComplete="email" value={form.customerEmail} onChange={set('customerEmail')} className={FIELD} placeholder="amine@exemple.dz" />
+                  <input name="customerEmail" type="email" required={false} autoComplete="email" aria-describedby="checkout-email-hint" value={form.customerEmail} onChange={set('customerEmail')} className={FIELD} placeholder="amine@exemple.dz" />
+                  <span id="checkout-email-hint" className="mt-1.5 block text-[11px] text-gray-500">Vous pouvez commander sans adresse e-mail.</span>
                 </label>
               </div>
             </section>
