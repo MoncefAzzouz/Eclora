@@ -6,6 +6,7 @@ import type { Shade } from '@/types/admin';
 import { api } from '@/lib/admin/api';
 import { Button, Field, IconButton, Input } from '@/components/admin/ui';
 import { useToast } from '@/components/admin/ui/Toast';
+import StoreImage from '@/components/StoreImage';
 
 export default function ReferenceEditor({ reference, index, onChange, onAddImage, onRemove, onUploading }: {
   reference: Shade;
@@ -55,8 +56,7 @@ export default function ReferenceEditor({ reference, index, onChange, onAddImage
       </div>
       {images.length > 0 && <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {images.map((image, i) => <li key={`${image}-${i}`} className="overflow-hidden rounded-lg border border-slate-200">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={image} alt={`Image ${i + 1} de ${reference.name || 'la référence'}`} className="aspect-square w-full object-contain" />
+          <StoreImage src={image} alt={`Image ${i + 1} de ${reference.name || 'la référence'}`} width={160} height={160} loading="lazy" className="aspect-square w-full object-contain" />
           <div className="flex items-center justify-center bg-slate-50">
             <IconButton type="button" label="Avancer l’image" icon={ArrowLeft} disabled={i === 0 || uploading} onClick={() => move(i, -1)} />
             <IconButton type="button" label="Reculer l’image" icon={ArrowRight} disabled={i === images.length - 1 || uploading} onClick={() => move(i, 1)} />

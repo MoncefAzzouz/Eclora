@@ -12,6 +12,7 @@ import type { BadgeType, Brand, Category, Product, ProductInput, ProductStatus, 
 import { Button, ButtonLink, Card, Field, IconButton, Input, Select, Textarea, Thumb, Toggle } from '@/components/admin/ui';
 import { useToast } from '@/components/admin/ui/Toast';
 import ReferenceEditor from './ReferenceEditor';
+import StoreImage from '@/components/StoreImage';
 
 const EMPTY: ProductInput = {
   slug: '',
@@ -226,8 +227,7 @@ export default function ProductForm({
                 {values.images.map((src, i) => (
                   <li key={`${src}-${i}`} className="relative group border border-slate-200 rounded-xl overflow-hidden">
                     {i === 0 && <span className="absolute top-1.5 left-1.5 z-10 bg-black text-white text-[9px] font-bold px-1.5 py-0.5 rounded">Principale</span>}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={src} alt="" className="w-full aspect-square object-cover" />
+                    <StoreImage src={src} alt="" width={160} height={160} loading="lazy" className="w-full aspect-square object-cover" />
                     <div className="absolute inset-x-0 bottom-0 flex justify-center gap-1 bg-white/90 py-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
                       <IconButton type="button" label="Monter" icon={ArrowUp} disabled={i === 0} onClick={() => moveImage(i, -1)} />
                       <IconButton type="button" label="Descendre" icon={ArrowDown} disabled={i === values.images.length - 1} onClick={() => moveImage(i, 1)} />

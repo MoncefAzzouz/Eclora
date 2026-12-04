@@ -215,6 +215,24 @@ with a 30-second browser route cache. Categories and brands are shared for up to
 read; subsequent visits request current settings. Checkout still recalculates
 prices and validates stock on the server.
 
+### Admin catalogue performance
+
+The Products screen uses `/api/admin/products/page` (25 items by default) with
+server-side name/SKU/brand search, category/status/stock filters, bounded page
+sizes and stable ordering. Its response contains only table fields and a
+reference count. The original full-list endpoint remains available to existing
+product selectors. Page selections apply only to the currently displayed page.
+
+Admin thumbnails and editor/reference image previews use cached Next.js image
+resizing with lazy loading; the uploaded originals stay intact. Categories and
+brands share a 60-second in-memory cache keyed by the admin session, invalidate
+after reference-data edits, and retry failed requests. Product details, prices
+and stock always load fresh. Superseded list/search requests are cancelled.
+
+Run `npm test` in `backend` and
+`node ../backend/node_modules/tsx/dist/cli.mjs --test tests/admin-reference-cache.test.ts tests/storefront-launch.test.ts`
+in `front-end` for the relevant checks.
+
 ### Existing media deployment scripts
 
 Product and banner images are files in `backend/uploads/`; the titles and the rows that

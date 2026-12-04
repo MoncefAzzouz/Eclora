@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Loader2, Search, X, Inbox, AlertTriangle, ImageOff } from 'lucide-react';
 import type { Tone } from '@/lib/admin/constants';
+import StoreImage from '@/components/StoreImage';
 
 // ─── Button ─────────────────────────────────────────────────────────────────
 
@@ -303,8 +304,7 @@ export function Thumb({ src, alt, size = 40 }: { src?: string; alt: string; size
       style={{ width: size, height: size }}
     >
       {ok ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={alt} className="w-full h-full object-cover" onError={() => setFailedSrc(src)} />
+        <StoreImage src={src} alt={alt} width={size} height={size} loading="lazy" className="w-full h-full object-cover" onError={() => setFailedSrc(src)} />
       ) : (
         <ImageOff className="w-1/2 h-1/2 max-w-5 text-slate-300" aria-label={alt || undefined} />
       )}

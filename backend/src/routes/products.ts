@@ -4,6 +4,7 @@ import { prisma } from '../lib/prisma.js';
 import { badRequest, handler } from '../lib/http.js';
 import * as s from '../lib/serialize.js';
 import { CATALOG, requireRole } from '../middleware/auth.js';
+import type { Prisma } from '@prisma/client';
 
 export const productsRouter = Router();
 
@@ -67,6 +68,44 @@ productsRouter.get(
       orderBy: { createdAt: 'desc' },
     });
     res.json(products.map(s.product));
+  })
+);
+
+productsRouter.get(
+  '/page',
+  handler(async (req, res) => {
+    const input = z.object({
+      page: z.coerce.number().int().min(1).max(100000).default(1),
+      limit: z.coerce.number().int().min(1).max(100).default(25),
+      q: z.string().trim().max(120).default(''),
+      categoryId: z.string().max(100).default(''),
+      brandId: z.string().max(100).default(''),
+      status: z.enum(['', 'ACTIVE', 'DRAFT', 'ARCHIVED']).default(''),
+      stock: z.enum(['', 'low', 'out']).default(''),
+    }).parse(req.query);
+    const where: Prisma.ProductWhereInput = {
+      ...(input.categoryId ? { categoryId: input.categoryId } : {}),
+      ...(input.brandId ? { brandId: input.brandId } : {}),
+      ...(input.status ? { status: input.status } : {}),
+      ...(input.stock === 'out' ? { stock: 0 } : input.stock === 'low' ? { stock: { lte: prisma.product.fields.lowStockThreshold } } : {}),
+      ...(input.q ? { OR: [
+        { name: { contains: input.q, mode: 'insensitive' } },
+        { sku: { contains: input.q, mode: 'insensitive' } },
+        { brand: { name: { contains: input.q, mode: 'insensitive' } } },
+      ] } : {}),
+    };
+    const [total, catalogueTotal] = await Promise.all([prisma.product.count({ where }), prisma.product.count()]);
+    const pages = Math.max(1, Math.ceil(total / input.limit));
+    const page = Math.min(input.page, pages);
+    const products = await prisma.product.findMany({
+      where, skip: (page - 1) * input.limit, take: input.limit,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: { id: true, name: true, sku: true, images: true, brandId: true, categoryId: true,
+        price: true, compareAtPrice: true, stock: true, lowStockThreshold: true, status: true,
+        _count: { select: { shades: true } } },
+    });
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.json({ items: products.map(({ _count, images, ...product }) => ({ ...product, images: images.slice(0, 1), referenceCount: _count.shades })), total, catalogueTotal, page, pages, limit: input.limit });
   })
 );
 

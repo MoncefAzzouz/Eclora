@@ -46,9 +46,23 @@ interface RequestOptions {
   body?: unknown;
   /** Token to use instead of the stored one (during login). */
   token?: string;
+  signal?: AbortSignal;
 }
 
-async function request<T>(path: string, { method = 'GET', body, token }: RequestOptions = {}): Promise<T> {
+const referenceCache = new Map<string, { expires: number; value: Promise<unknown> }>();
+
+/** Share short-lived reference data within this signed-in session only. */
+function referenceData<T>(path: string): Promise<T> {
+  const key = `${readToken() ?? ''}:${path}`;
+  const cached = referenceCache.get(key);
+  if (cached && cached.expires > Date.now()) return cached.value as Promise<T>;
+  const value = request<T>(path);
+  referenceCache.set(key, { expires: Date.now() + 60_000, value });
+  void value.catch(() => { if (referenceCache.get(key)?.value === value) referenceCache.delete(key); });
+  return value;
+}
+
+async function request<T>(path: string, { method = 'GET', body, token, signal }: RequestOptions = {}): Promise<T> {
   const auth = token ?? readToken();
   let response: Response;
 
@@ -61,11 +75,14 @@ async function request<T>(path: string, { method = 'GET', body, token }: Request
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: 'no-store',
+      signal,
     });
   } catch {
+    if (signal?.aborted) throw new DOMException('Requête annulée', 'AbortError');
     throw new ApiError('Serveur injoignable. Le backend est-il démarré ?', 0);
   }
 
+  if (response.ok && method !== 'GET' && /^\/admin\/(categories|brands)(\/|$)/.test(path)) referenceCache.clear();
   if (response.status === 204) return undefined as T;
 
   const text = await response.text();
@@ -156,7 +173,16 @@ const dashboard = {
 };
 
 // ─── Products ───────────────────────────────────────────────────────────────
+export type ProductListRow = Pick<Product, 'id' | 'name' | 'sku' | 'images' | 'brandId' | 'categoryId' | 'price' | 'compareAtPrice' | 'stock' | 'lowStockThreshold' | 'status'> & { referenceCount: number };
+export interface ProductPageQuery { page?: number; limit?: number; q?: string; categoryId?: string; brandId?: string; status?: '' | Product['status']; stock?: '' | 'low' | 'out' }
+export interface ProductPage { items: ProductListRow[]; total: number; catalogueTotal: number; page: number; pages: number; limit: number }
+
 const products = {
+  page: (query: ProductPageQuery, signal?: AbortSignal) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) if (value !== '' && value !== undefined) params.set(key, String(value));
+    return request<ProductPage>(`/admin/products/page?${params}`, { signal });
+  },
   list: () => request<Product[]>('/admin/products'),
   get: (id: string) => request<Product>(`/admin/products/${id}`),
   create: (input: ProductInput) => request<Product>('/admin/products', { method: 'POST', body: input }),
@@ -170,7 +196,7 @@ const products = {
 type CategoryInput = Omit<Category, 'id' | 'position' | 'subcategories'> & { id?: string };
 
 const categories = {
-  list: () => request<Category[]>('/admin/categories'),
+  list: () => referenceData<Category[]>('/admin/categories'),
   save: ({ id, ...body }: CategoryInput) =>
     id
       ? request<Category>(`/admin/categories/${id}`, { method: 'PUT', body })
@@ -194,7 +220,7 @@ const categories = {
 
 // ─── Brands ─────────────────────────────────────────────────────────────────
 const brands = {
-  list: () => request<Brand[]>('/admin/brands'),
+  list: () => referenceData<Brand[]>('/admin/brands'),
   save: ({ id, ...body }: Omit<Brand, 'id' | 'slug'> & { id?: string }) =>
     id ? request<Brand>(`/admin/brands/${id}`, { method: 'PUT', body }) : request<Brand>('/admin/brands', { method: 'POST', body }),
   remove: (id: string) => request<void>(`/admin/brands/${id}`, { method: 'DELETE' }),
