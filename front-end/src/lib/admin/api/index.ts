@@ -286,6 +286,8 @@ const yalidine = {
 
 // ─── Settings & team ────────────────────────────────────────────────────────
 const settings = {
+  launch: () => request<{ enabled: boolean; opensAt: string }>('/admin/settings/launch'),
+  saveLaunch: (enabled: boolean) => request<{ enabled: boolean; opensAt: string }>('/admin/settings/launch', { method: 'PUT', body: { enabled } }),
   get: () => request<StoreSettings>('/admin/settings'),
   save: (value: StoreSettings) => request<StoreSettings>('/admin/settings', { method: 'PUT', body: value }),
   messaging: () => request<import('@/lib/contact-channels').MessagingSettings>('/admin/settings/messaging'),

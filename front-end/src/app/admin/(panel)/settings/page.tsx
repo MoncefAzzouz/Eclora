@@ -13,6 +13,7 @@ import { useToast } from '@/components/admin/ui/Toast';
 import PageSettings from '@/components/admin/settings/PageSettings';
 import ContactInbox from '@/components/admin/settings/ContactInbox';
 import MessagingSettingsCard from '@/components/admin/settings/MessagingSettings';
+import LaunchSettings from '@/components/admin/settings/LaunchSettings';
 
 type Tab = 'store' | 'pages' | 'messages' | 'payments' | 'team';
 
@@ -97,6 +98,7 @@ function StoreForm({ section, saved: data, reload }: { section: 'store' | 'payme
 
   return (
     <div className="space-y-4 max-w-3xl">
+      <LaunchSettings />
       <Card title="Informations de la boutique">
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="Nom de la boutique"><Input value={values.storeName} onChange={(e) => set('storeName', e.target.value)} /></Field>

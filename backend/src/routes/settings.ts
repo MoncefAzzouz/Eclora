@@ -8,6 +8,7 @@ import * as s from '../lib/serialize.js';
 import { MANAGERS, requireRole } from '../middleware/auth.js';
 import { messagingSettingsSchema, pageSettingsSchema } from '../lib/page-content.js';
 import { contactInboxRouter } from './contact.js';
+import { launchDeadline } from '../lib/storefront-launch.js';
 
 // ─── Settings ───────────────────────────────────────────────────────────────
 
@@ -51,6 +52,22 @@ settingsRouter.get(
     res.json(s.settings(await getSettings()));
   })
 );
+
+settingsRouter.get('/launch', requireRole(...MANAGERS), handler(async (_req, res) => {
+  const settings = await getSettings();
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ enabled: settings.countdownEnabled, opensAt: new Date(launchDeadline()).toISOString() });
+}));
+
+// Save only this switch, so older shop/page forms cannot overwrite it.
+settingsRouter.put('/launch', requireRole(...MANAGERS), handler(async (req, res) => {
+  const { enabled } = z.object({ enabled: z.boolean() }).strict().parse(req.body);
+  const settings = await prisma.storeSettings.upsert({
+    where: { id: 1 }, create: { id: 1, countdownEnabled: enabled }, update: { countdownEnabled: enabled },
+  });
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ enabled: settings.countdownEnabled, opensAt: new Date(launchDeadline()).toISOString() });
+}));
 
 type PublicPages = { contact?: Record<string, unknown>; [key: string]: unknown };
 const messagingKeys = ['chatEnabled', 'whatsappNumber', 'chatPhoneNumber', 'viberNumber'] as const;

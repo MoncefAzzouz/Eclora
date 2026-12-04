@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { DEFAULT_LAUNCH_AT, launchDeadline, launchStatus, storefrontLaunchGate } from '../dist/lib/storefront-launch.js';
+import { prisma } from '../dist/lib/prisma.js';
 
 test('public browsing and checkout stay closed until 10:00 AM in Algeria, then reopen without a restart', async (t) => {
   const previous = process.env.STOREFRONT_LAUNCH_AT;
@@ -10,6 +11,8 @@ test('public browsing and checkout stay closed until 10:00 AM in Algeria, then r
   assert.equal(Date.parse(DEFAULT_LAUNCH_AT), cutoff);
   let now = cutoff - 1000;
   t.mock.method(Date, 'now', () => now);
+  const originalFind = prisma.storeSettings.findUnique;
+  prisma.storeSettings.findUnique = async () => ({ countdownEnabled: true });
   const app = express();
   let writes = 0;
   app.get('/api/launch', launchStatus);
@@ -41,6 +44,7 @@ test('public browsing and checkout stay closed until 10:00 AM in Algeria, then r
     now = cutoff + 86400000;
     assert.equal((await fetch(`${base}/api/shop/products`)).status, 200);
   } finally {
+    prisma.storeSettings.findUnique = originalFind;
     server.closeAllConnections(); await new Promise((resolve) => server.close(resolve));
     if (previous === undefined) delete process.env.STOREFRONT_LAUNCH_AT;
     else process.env.STOREFRONT_LAUNCH_AT = previous;

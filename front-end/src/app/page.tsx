@@ -2,14 +2,17 @@ import HomePage from '@/components/HomePage';
 import { CatalogProvider } from '@/lib/shop/catalog';
 import type { ApiBrand, ApiCategory, HomePayload } from '@/lib/shop/api';
 import LaunchPage from '@/components/launch/LaunchPage';
-import { launchDeadline, storefrontIsClosed } from '@/lib/storefront-launch';
+import { launchState } from '@/lib/storefront-launch';
+import { cache } from 'react';
+
+const currentLaunchState = cache(launchState);
 
 // Fetch current public content at request time so admin edits stay fresh and
 // the browser discovers the correct images in the initial HTML.
 export const dynamic = 'force-dynamic';
 
-export function generateMetadata() {
-  return storefrontIsClosed() ? {
+export async function generateMetadata() {
+  return !(await currentLaunchState()).open ? {
     title: 'Eclora — Rendez-vous le 5 décembre',
     description: 'Quelque chose de beau se prépare. Le grand rendez-vous Eclora arrive le 5 décembre.',
   } : {};
@@ -31,8 +34,8 @@ async function loadPublicData<T>(path: string): Promise<T | undefined> {
 }
 
 export default async function Page() {
-  const now = Date.now();
-  if (storefrontIsClosed(now)) return <LaunchPage deadline={launchDeadline()} serverNow={now} />;
+  const launch = await currentLaunchState();
+  if (!launch.open) return <LaunchPage deadline={Date.parse(launch.opensAt)} serverNow={launch.serverNow} />;
   const [home, categories, brands] = await Promise.all([
     loadPublicData<HomePayload>('home'),
     loadPublicData<ApiCategory[]>('categories'),

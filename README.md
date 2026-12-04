@@ -24,6 +24,12 @@ The page and API check the cutoff on every request, so reopening needs no cron
 job, deployment or restart. Open countdown tabs check the server and reload the
 homepage once the shop opens. There is no visitor bypass parameter or cookie.
 
+In **Paramètres → Boutique → Compte à rebours d’ouverture**, owners and admins
+can switch the countdown off to open the shop immediately, or back on before
+the scheduled opening. The switch saves automatically, persists in PostgreSQL,
+and applies to public pages and APIs. After the deadline the shop stays open.
+Apply the `20261204150000_countdown_switch` migration before deploying this feature.
+
 The original supplied logo is `front-end/public/images/Eclora Horizontal.svg`;
 the page crops its extra canvas with CSS without changing the SVG. The curtain
 artwork and generation prompt are documented in `output/imagegen/README.md`.
