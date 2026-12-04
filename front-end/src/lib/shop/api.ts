@@ -289,6 +289,7 @@ export interface ProductQuery {
   inStock?: boolean;
   sort?: string;
   limit?: number;
+  offset?: number;
 }
 
 export interface WilayaDelivery {

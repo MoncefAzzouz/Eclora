@@ -170,6 +170,7 @@ shopRouter.get(
         inStock: z.enum(['1', 'true']).optional(),
         sort: z.enum(['new', 'price-asc', 'price-desc', 'rating', 'name']).optional(),
         limit: z.coerce.number().int().positive().max(500).optional(),
+        offset: z.coerce.number().int().min(0).optional(),
       })
       .parse(req.query);
 
@@ -219,7 +220,7 @@ shopRouter.get(
 
     const [total, products] = await Promise.all([
       prisma.product.count({ where }),
-      prisma.product.findMany({ where, include: listInclude, orderBy, take: query.limit ?? 200 }),
+      prisma.product.findMany({ where, include: listInclude, orderBy: [orderBy, { id: 'asc' }], skip: query.offset ?? 0, take: query.limit ?? 200 }),
     ]);
     res.json({ total, products: products.map(listItem) });
   })

@@ -55,6 +55,7 @@ export default function CategoryNav() {
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         <ul className="no-scrollbar flex items-center gap-6 overflow-x-auto whitespace-nowrap py-3.5 text-[14px] font-medium text-black lg:gap-8">
+          <li><Link href="/shop/tout-les-produit" onClick={close} className="inline-block border-b-2 border-transparent pb-1 uppercase tracking-[0.04em] hover:text-gray-600" style={{ fontFamily: 'var(--font-avantgarde)', fontWeight: 500 }}>Tous les produits</Link></li>
           {categories.map((cat) => (
             <li key={cat.id} onPointerEnter={(event) => openOnHover(cat.slug, event.pointerType)}>
               {cat.subcategories.length > 0 && (

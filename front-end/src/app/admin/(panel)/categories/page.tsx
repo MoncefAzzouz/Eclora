@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { Plus, Edit2, Trash2, ArrowUp, ArrowDown, EyeOff, ChevronDown, ChevronRight } from 'lucide-react';
 import { api } from '@/lib/admin/api';
 import { useApi } from '@/lib/admin/useApi';
@@ -99,6 +100,10 @@ export default function CategoriesPage() {
 
       <Card padded={false}>
         <ul className="divide-y divide-slate-100">
+          <li className="flex items-center justify-between gap-4 px-6 py-4">
+            <div><strong>Tous les produits</strong><p className="mt-1 text-xs text-slate-500">Toutes les catégories et tous les produits en ligne · Toujours en premier dans le menu</p></div>
+            <Link href="/shop/tout-les-produit" className="shrink-0 text-sm font-semibold text-orange-600 hover:underline">Voir en boutique</Link>
+          </li>
           {data.categories.map((cat, i) => {
             const expanded = open.has(cat.id);
             return (

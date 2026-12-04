@@ -65,7 +65,13 @@ export default function ShopPage({
   const { wishlist, toggle: toggleWishlist } = useWishlist();
   const { data, loading, error } = useAsyncData(async () => {
     const res = await shopApi.products({ ...query, limit: 500 });
-    return res.products.map(toProduct);
+    const products = [...res.products];
+    while (products.length < res.total) {
+      const next = await shopApi.products({ ...query, limit: 500, offset: products.length });
+      if (!next.products.length) break;
+      products.push(...next.products);
+    }
+    return products.map(toProduct);
   }, [query]);
 
   const [brands, setBrands] = useState<string[]>([]);
