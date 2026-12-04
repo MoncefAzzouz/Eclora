@@ -4,6 +4,8 @@ import React from 'react';
 import Link from 'next/link';
 import { X, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
 import { Product } from '@/data/products';
+import { formatDA } from '@/lib/shop/api';
+import { priceToNumber } from '@/lib/shop/cart';
 
 export interface CartItem {
   product: Product;
@@ -28,18 +30,12 @@ export default function CartDrawer({
 }: CartDrawerProps) {
   if (!isOpen) return null;
 
-  // Simple price parsing helper
-  const parsePrice = (priceStr: string) => {
-    const num = parseFloat(priceStr.replace(/[^0-9,.]/g, '').replace(',', '.'));
-    return isNaN(num) ? 35.0 : num;
-  };
-
   const subtotal = items.reduce(
-    (acc, item) => acc + parsePrice(item.product.price) * item.quantity,
+    (acc, item) => acc + priceToNumber(item.product.price) * item.quantity,
     0
   );
 
-  const freeShippingThreshold = 12000;
+  const freeShippingThreshold = 9000;
   const progressPercent = Math.min(100, (subtotal / freeShippingThreshold) * 100);
   const remainingForFreeShipping = Math.max(0, freeShippingThreshold - subtotal);
 
@@ -70,19 +66,19 @@ export default function CartDrawer({
           </div>
 
           {/* Free Shipping Progress Indicator */}
-          <div className="bg-[#fce3e7] p-4 text-xs">
+          <div className="bg-[#fff5ef] p-4 text-xs">
             {remainingForFreeShipping > 0 ? (
               <p className="font-semibold text-black mb-1.5">
-                Plus que <span className="font-bold">{Math.round(remainingForFreeShipping)} DA</span> pour bénéficier de la <span className="underline font-bold">Livraison offerte</span> !
+                Plus que <span className="font-bold">{formatDA(remainingForFreeShipping)}</span> pour bénéficier de la <span className="underline font-bold">LIVRAISON GRATUITE</span> !
               </p>
             ) : (
-              <p className="font-bold text-[#d80075] mb-1.5">
-                Félicitations ! Vous bénéficiez de la livraison offerte ! 🎉
+              <p className="font-bold text-[#f05b2a] mb-1.5">
+                Félicitations ! Vous bénéficiez de la LIVRAISON GRATUITE ! 🎉
               </p>
             )}
-            <div className="w-full bg-white rounded-full h-2 overflow-hidden border border-pink-200">
+            <div role="progressbar" aria-label="Progression vers la livraison gratuite" aria-valuemin={0} aria-valuemax={freeShippingThreshold} aria-valuenow={Math.min(subtotal, freeShippingThreshold)} className="w-full bg-white rounded-full h-2 overflow-hidden border border-orange-200">
               <div
-                className="bg-[#d80075] h-full transition-all duration-300"
+                className="bg-[#f05b2a] h-full transition-all duration-300"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
