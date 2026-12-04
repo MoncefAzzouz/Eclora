@@ -12,7 +12,7 @@ import type { Product } from '@/data/products';
 export function stockLabel(stock: number | undefined): { text: string; tone: 'ok' | 'low' | 'out' } {
   if (stock === undefined) return { text: 'Disponible', tone: 'ok' };
   if (stock <= 0) return { text: 'Rupture de stock', tone: 'out' };
-  if (stock <= 5) return { text: `Plus que ${stock} en stock`, tone: 'low' };
+  if (stock <= 2) return { text: `Plus que ${stock} en stock`, tone: 'low' };
   return { text: 'En stock', tone: 'ok' };
 }
 
