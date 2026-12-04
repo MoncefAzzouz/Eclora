@@ -6,6 +6,7 @@ import AnnouncementBar from '@/components/AnnouncementBar';
 import Header from '@/components/Header';
 import ContactWidget from '@/components/contact/ContactWidget';
 import CategoryNav from '@/components/CategoryNav';
+import BrandCarousel from '@/components/BrandCarousel';
 import HeroBanner from '@/components/HeroBanner';
 import PromoGrid from '@/components/PromoGrid';
 import ProductCarousel from '@/components/ProductCarousel';
@@ -52,7 +53,8 @@ export default function HomePage({ initialData }: { initialData: HomePayload | n
         {error && <p className="px-4 py-10 text-sm text-red-700">{error}</p>}
         {loading && <p className="px-4 py-16 text-sm text-neutral-500">Chargement de la boutique...</p>}
         <div id="produits">
-          {(data?.layout ?? ['hero', 'dual', ...sections.slice(0, 1).map(s => `section:${s.id}`), 'middle', ...sections.slice(1).map(s => `section:${s.id}`)]).map(key => {
+          {(data?.layout ?? ['hero', 'dual', 'brands', ...sections.slice(0, 1).map(s => `section:${s.id}`), 'middle', ...sections.slice(1).map(s => `section:${s.id}`)]).map(key => {
+            if (key === 'brands') return <BrandCarousel key={key} />;
             if (key === 'hero') return <HeroBanner key={key} onDiscover={scrollToProducts} banners={data?.banners.hero} />;
             if (key === 'dual') return <PromoGrid key={key} onDiscover={scrollToProducts} banners={data?.banners.dual} />;
             if (key === 'middle') return <MiddleBanner key={key} onDiscover={scrollToProducts} banners={data?.banners.middle} />;
