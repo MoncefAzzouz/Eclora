@@ -121,7 +121,7 @@ export default function HomepagePage() {
           <ol className="space-y-2 text-xs" aria-label="Ordre des sections de la page">
             {(layoutDraft ?? data.layout).map((key, i, order) => {
               const section = data.sections.find(s => `section:${s.id}` === key);
-              const label = section?.title ?? ({ hero: 'Bannière hero', dual: 'Promos doubles', brands: 'Nos marques', middle: 'Promos milieu' }[key] ?? key);
+              const label = section?.title ?? ({ hero: 'Bannière hero', dual: 'Promos doubles', brands: 'Nos marques', distributors: 'Distributeur officiel des marques', middle: 'Promos milieu' }[key] ?? key);
               const move = async (target: number, source = i) => {
                 if (layoutBusy || source < 0 || target < 0 || source === target) return;
                 const next = [...order]; const [item] = next.splice(source, 1); next.splice(target, 0, item!);
