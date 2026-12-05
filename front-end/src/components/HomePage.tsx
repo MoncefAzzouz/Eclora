@@ -59,7 +59,7 @@ export default function HomePage({ initialData }: { initialData: HomePayload | n
             if (key === 'brands') return <BrandCarousel key={key} />;
             if (key === 'hero') return <HeroBanner key={key} onDiscover={scrollToProducts} banners={data?.banners.hero} />;
             if (key === 'dual') return <PromoGrid key={key} onDiscover={scrollToProducts} banners={data?.banners.dual} />;
-            if (key === 'middle') return <MiddleBanner key={key} onDiscover={scrollToProducts} banners={data?.banners.middle} />;
+            if (key === 'middle') return <MiddleBanner key={key} banners={data?.banners.middle} />;
             const section = sections.find(s => `section:${s.id}` === key);
             return section ? <ProductCarousel key={key} title={section.title} products={section.products} wishlist={wishlist} onToggleWishlist={toggleWishlist} onOpenQuickView={setQuickViewProduct} /> : null;
           })}
