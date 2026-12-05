@@ -74,7 +74,7 @@ export default function HeroBanner({ banners }: HeroBannerProps) {
         {banner.link ? (
           <Link href={banner.link} aria-label={buttonText} className="group absolute inset-0 block focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white">
             {artwork}
-            <span className="absolute bottom-8 left-4 inline-flex items-center justify-center gap-2 rounded-full bg-[#f05b2a] px-5 py-2.5 text-xs font-extrabold text-white shadow-sm transition-colors group-hover:bg-[#d94b1f] sm:bottom-8 sm:left-8 sm:px-7 sm:py-3.5 sm:text-sm lg:left-12">
+            <span className="absolute top-3/4 left-4 inline-flex -translate-y-1/2 items-center justify-center gap-2 rounded-full bg-[#f05b2a] px-5 py-2.5 text-xs font-extrabold text-white shadow-sm transition-colors group-hover:bg-[#d94b1f] sm:left-8 sm:min-w-44 sm:px-7 sm:py-3.5 sm:text-sm lg:left-12">
               {buttonText}
               <span aria-hidden="true">→</span>
             </span>
