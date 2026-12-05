@@ -37,6 +37,7 @@ export default function HeroBanner({ banners }: HeroBannerProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const currentIndex = activeIndex % slides.length;
   const banner = slides[currentIndex]!;
+  const buttonText = banner.buttonText.trim() || 'Découvrir';
   const mobileSrc = banner.mobileImageUrl ? storeImageSource(banner.mobileImageUrl) : undefined;
   const mobileImage = mobileSrc ? getImageProps({
     src: mobileSrc, alt: banner.title, fill: true,
@@ -71,8 +72,12 @@ export default function HeroBanner({ banners }: HeroBannerProps) {
     <section ref={root} aria-label="Bannières d’accueil" className="relative w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 mt-3 sm:mt-6">
       <div className={`relative isolate ${mobileSrc ? 'aspect-[9/10]' : 'aspect-[2172/724]'} overflow-hidden rounded-2xl bg-neutral-100 shadow-[0_24px_70px_rgba(0,0,0,0.22)] sm:aspect-[2172/724] sm:rounded-3xl`}>
         {banner.link ? (
-          <Link href={banner.link} aria-label="Découvrir la sélection" className="absolute inset-0 block focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white">
+          <Link href={banner.link} aria-label={buttonText} className="group absolute inset-0 block focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white">
             {artwork}
+            <span className="absolute bottom-8 left-4 inline-flex items-center justify-center gap-2 rounded-full bg-[#f05b2a] px-5 py-2.5 text-xs font-extrabold text-white shadow-sm transition-colors group-hover:bg-[#d94b1f] sm:bottom-8 sm:left-8 sm:px-7 sm:py-3.5 sm:text-sm lg:left-12">
+              {buttonText}
+              <span aria-hidden="true">→</span>
+            </span>
           </Link>
         ) : artwork}
 

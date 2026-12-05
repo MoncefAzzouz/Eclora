@@ -148,7 +148,12 @@ export default function BannersPage() {
                   {(Object.keys(BANNER_PLACEMENT) as BannerPlacement[]).map((p) => <option key={p} value={p}>{BANNER_PLACEMENT[p].label}</option>)}
                 </Select>
               </Field>
-              <Field label="Titre *" hint={draft.placement === 'HERO' ? 'Nom utilisé dans l’administration et pour décrire l’image. Aucun texte n’est affiché sur le visuel.' : undefined}><Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></Field>
+              <Field label="Titre *" hint={draft.placement === 'HERO' ? 'Nom utilisé dans l’administration et pour décrire l’image. Le titre n’est pas affiché sur le visuel.' : undefined}><Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></Field>
+              {draft.placement === 'HERO' && (
+                <Field label="Texte du bouton" hint="Le bouton et la bannière ouvrent le même lien.">
+                  <Input value={draft.buttonText} onChange={(e) => setDraft({ ...draft, buttonText: e.target.value })} placeholder="Découvrir" />
+                </Field>
+              )}
               {draft.placement !== 'HERO' && <>
               <Field label="Sous-titre"><Input value={draft.subtitle ?? ''} onChange={(e) => setDraft({ ...draft, subtitle: e.target.value })} /></Field>
               <Field label="Description"><Textarea rows={3} value={draft.description ?? ''} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></Field>
@@ -176,7 +181,7 @@ export default function BannersPage() {
                   hint="Format recommandé : 1080 × 1200 px. Affichée sur téléphone. Sans image mobile, l’image ordinateur est utilisée."
                 />
               )}
-              <Field label="Lien" hint={draft.placement === 'HERO' ? 'Toute la bannière ouvre ce lien. Ex : /shop/tout-les-produit' : 'Ex : /shop/parfum ou /product/dior-sauvage'}>
+              <Field label="Lien" hint={draft.placement === 'HERO' ? 'Le bouton et toute la bannière ouvrent ce lien. Ex : /shop/tout-les-produit' : 'Ex : /shop/parfum ou /product/dior-sauvage'}>
                 <Input value={draft.link} onChange={(e) => setDraft({ ...draft, link: e.target.value })} />
               </Field>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
