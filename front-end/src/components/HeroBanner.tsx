@@ -90,7 +90,7 @@ export default function HeroBanner({ onDiscover, banners }: HeroBannerProps) {
         </picture>
 
         {/* Black shading fades from the left behind the banner copy. */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/85 via-black/35 to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/50 via-black/25 to-transparent" />
 
         <div className="relative z-10 flex w-full items-end justify-start p-4 sm:items-center sm:justify-start sm:p-8 md:p-10 lg:p-12">
           <div className="w-full max-w-[430px] text-left text-white sm:max-w-[300px] md:max-w-[360px]">
