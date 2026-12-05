@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import FreeShippingProgress from '@/components/FreeShippingProgress';
 import { Heart, Info, ChevronUp, ChevronDown, ShieldCheck, Check } from 'lucide-react';
 import { Product } from '@/data/products';
-import { useCart, priceToNumber } from '@/lib/shop/cart';
-import { shopApi, formatDA } from '@/lib/shop/api';
+import { useCart } from '@/lib/shop/cart';
+import { formatDA } from '@/lib/shop/api';
 
 export interface CartItemType {
   product: Product;
@@ -20,10 +20,6 @@ export default function PanierPage() {
 
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [promoCode, setPromoCode] = useState('');
-  const [promoApplied, setPromoApplied] = useState(false);
-  const [appliedCode, setAppliedCode] = useState('');
-  const [promoError, setPromoError] = useState<string | null>(null);
-  const [promoDiscount, setPromoDiscount] = useState(0);
   const [isPromoOpen, setIsPromoOpen] = useState(true);
 
   const toggleWishlist = (productId: string) => {
@@ -44,53 +40,13 @@ export default function PanierPage() {
     cart.remove(productId, shade);
   };
 
-  // Helper to parse price number
-  const parsePrice = (priceStr: string) => priceToNumber(priceStr);
-
-  const subtotal = items.reduce(
-    (sum, item) => sum + parsePrice(item.product.price) * item.quantity,
-    0
-  );
-
-  const discount = promoApplied ? promoDiscount : 0;
-  const finalTotal = subtotal - discount;
-
-  /** The code is checked by the backend, and checked again when the order is placed. */
-  const handleApplyPromo = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setPromoError(null);
-    if (!promoCode.trim()) return;
-    try {
-      const result = await shopApi.validatePromo(promoCode.trim(), Math.round(subtotal));
-      setPromoDiscount(result.discount);
-      setPromoApplied(true);
-      setAppliedCode(result.code);
-      try {
-        sessionStorage.setItem('eclora-promo', promoCode.trim().toUpperCase());
-      } catch {
-        // ignore
-      }
-    } catch (err) {
-      setPromoApplied(false);
-      setPromoDiscount(0);
-      setPromoError(err instanceof Error ? err.message : 'Code promo invalide');
-    }
+  const { subtotal, discount, promoError, promoPending } = cart;
+  const promoApplied = !!cart.promo;
+  const finalTotal = cart.total;
+  const handleApplyPromo = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (promoCode.trim()) cart.applyPromo(promoCode);
   };
-
-  useEffect(() => {
-    if (!appliedCode) return;
-    let cancelled = false;
-    setPromoDiscount(0);
-    shopApi.validatePromo(appliedCode, Math.round(subtotal)).then(result => {
-      if (!cancelled) { setPromoDiscount(result.discount); setPromoApplied(true); }
-    }).catch(err => {
-      if (cancelled) return;
-      setPromoApplied(false); setAppliedCode('');
-      setPromoError(err instanceof Error ? err.message : 'Code promo invalide');
-      try { sessionStorage.removeItem('eclora-promo'); } catch { /* blocked storage */ }
-    });
-    return () => { cancelled = true; };
-  }, [appliedCode, subtotal, cart.reductions]);
 
   return (
     <div className="min-h-screen bg-[#f8f8f8] text-black font-sans">
@@ -302,15 +258,17 @@ export default function PanierPage() {
                       className="flex-1 bg-white border border-gray-300 rounded-xl px-3.5 py-2.5 text-xs text-black font-semibold outline-none focus:border-black uppercase transition-all"
                     />
                     <button
+                      disabled={cart.pricing || promoPending}
                       type="submit"
                       className="bg-black text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-neutral-800 transition-colors shadow-xs uppercase tracking-wide"
                     >
                       Appliquer
                     </button>
                   </div>
-                  {promoApplied ? (
+                  {cart.promoCode && <button type="button" onClick={cart.removePromo} className="text-xs underline">Retirer le code promo</button>}
+                  {promoPending ? <p className="text-[11px] text-gray-500">Vérification du code promo…</p> : promoApplied ? (
                     <p className="text-[11px] text-emerald-600 font-bold flex items-center gap-1">
-                      <Check className="w-3.5 h-3.5" /> Code promo appliqué : −{formatDA(promoDiscount)}
+                      <Check className="w-3.5 h-3.5" /> Code {cart.promo?.code} appliqué : −{formatDA(discount)}
                     </p>
                   ) : promoError ? (
                     <p className="text-[11px] text-red-600 font-bold">{promoError}</p>

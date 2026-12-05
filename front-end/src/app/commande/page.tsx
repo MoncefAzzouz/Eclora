@@ -78,7 +78,7 @@ export default function CheckoutPage() {
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
-  const subtotal = cart.items.reduce((sum, l) => sum + priceToNumber(l.product.price) * l.quantity, 0);
+  const subtotal = cart.subtotal;
 
   // Communes and Yalidine offices of the chosen wilaya.
   const { data: area, loading: areaLoading } = useAsyncData<WilayaDelivery | null>(
@@ -97,19 +97,7 @@ export default function CheckoutPage() {
   const effectiveType: Delivery =
     deliveryType === 'STOPDESK' && wilaya && !stopdeskAvailable ? 'HOME' : deliveryType === 'HOME' && !homeAvailable ? 'STOPDESK' : deliveryType;
 
-  // Promo code entered in the cart.
-  // Read once; it is not rendered, so the server's empty value cannot cause a mismatch.
-  const [promoCode, setPromoCode] = useState(() => {
-    try {
-      return typeof window === 'undefined' ? '' : sessionStorage.getItem('eclora-promo') ?? '';
-    } catch {
-      return '';
-    }
-  });
-  const { data: promo, loading: promoLoading, error: promoError } = useAsyncData(
-    async () => (promoCode && subtotal > 0 ? shopApi.validatePromo(promoCode, subtotal) : null),
-    [promoCode, subtotal, cart.reductions]
-  );
+  const { promoCode, promo, promoPending: promoLoading, promoError } = cart;
 
   // Exact fee from the server once the destination is complete.
   const quoteReady =
@@ -537,8 +525,9 @@ export default function CheckoutPage() {
             </dl>
 
             {cart.pricing && <p className="text-sm text-slate-500">Vérification des prix…</p>}
+            {promoLoading && <p className="text-sm text-slate-500">Vérification du code promo…</p>}
             {cart.pricingError && <p role="alert" className="text-sm text-red-700">{cart.pricingError} <button type="button" onClick={cart.refreshPrices} className="underline">Réessayer</button></p>}
-            {promoCode && promoError && <p role="alert" className="text-sm text-red-700">{promoError} <button type="button" className="underline" onClick={() => { setPromoCode(''); try { sessionStorage.removeItem('eclora-promo'); } catch { /* blocked storage */ } }}>Retirer le code promo</button></p>}
+            {promoCode && promoError && <p role="alert" className="text-sm text-red-700">{promoError} <button type="button" className="underline" onClick={cart.removePromo}>Retirer le code promo</button></p>}
             <button
               type="submit"
               disabled={submitting || cart.pricing || !!cart.pricingError || (!!promoCode && promoLoading)}

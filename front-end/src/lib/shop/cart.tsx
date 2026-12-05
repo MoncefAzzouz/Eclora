@@ -2,8 +2,11 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import type { Product } from '@/data/products';
-import { shopApi, toProduct } from './api';
+import { shopApi, toProduct, formatDA } from './api';
 import { defaultReductions, type Reductions } from '@/lib/reductions';
+import { useAsyncData } from '@/lib/useAsyncData';
+
+type Promo = Awaited<ReturnType<typeof shopApi.validatePromo>>;
 
 export interface CartLine {
   product: Product;
@@ -12,6 +15,14 @@ export interface CartLine {
 }
 
 interface CartApi {
+  promo: Promo | null;
+  promoCode: string;
+  promoError: string | null;
+  promoPending: boolean;
+  applyPromo: (code: string) => void;
+  removePromo: () => void;
+  discount: number;
+  total: number;
   reductions?: Reductions;
   pricing: boolean;
   pricingError: string | null;
@@ -94,8 +105,39 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [pricing, setPricing] = useState(true);
   const [pricingError, setPricingError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
+  const [promoCode, setPromoCode] = useState('');
+  const [promoAttempt, setPromoAttempt] = useState(0);
   const refreshPrices = useCallback(() => setRevision(v => v + 1), []);
   const ids = [...new Set(items.map(line => line.product.id))].sort().join(',');
+
+  useEffect(() => {
+    try { setPromoCode(sessionStorage.getItem('eclora-promo') ?? ''); } catch { /* blocked storage */ }
+  }, []);
+
+  const applyPromo = useCallback((code: string) => {
+    const normalized = code.trim().toUpperCase();
+    setPromoCode(normalized);
+    setPromoAttempt(attempt => attempt + 1);
+    try {
+      if (normalized) sessionStorage.setItem('eclora-promo', normalized);
+      else sessionStorage.removeItem('eclora-promo');
+    } catch { /* blocked storage */ }
+  }, []);
+  const removePromo = useCallback(() => applyPromo(''), [applyPromo]);
+
+  const promoItems = items.map(line => ({ productId: line.product.id, quantity: line.quantity, shade: line.shade }));
+  const validation = useAsyncData(
+    () => promoCode && items.length && !pricing ? shopApi.validatePromo(promoCode, promoItems) : Promise.resolve(null),
+    [promoCode, pricing, promoItems, items.map(line => [line.product.price, line.product.basePriceValue]), reductions, revision, promoAttempt],
+  );
+  const promo = promoCode && !pricing ? validation.data : null;
+  const promoPending = !!promoCode && (pricing || validation.loading);
+  const displayItems = promo ? items.map(line => ({
+    ...line,
+    product: { ...line.product, price: formatDA(line.product.basePriceValue ?? priceToNumber(line.product.price)), originalPrice: undefined },
+  })) : items;
+  const subtotal = promo?.subtotal ?? displayItems.reduce((sum, line) => sum + priceToNumber(line.product.price) * line.quantity, 0);
+  const discount = promo?.discount ?? 0;
 
   useEffect(() => {
     let cancelled = false;
@@ -153,13 +195,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     write(lines.filter((l) => !sameLine(l, productId, shade)));
   }, []);
 
-  const clear = useCallback(() => write([]), []);
+  const clear = useCallback(() => { write([]); removePromo(); }, [removePromo]);
 
   const value: CartApi = {
+    promo, promoCode, promoError: validation.error, promoPending, applyPromo, removePromo,
+    discount, total: subtotal - discount,
     reductions, pricing, pricingError, refreshPrices,
-    items,
+    items: displayItems,
     count: items.reduce((sum, l) => sum + l.quantity, 0),
-    subtotal: items.reduce((sum, l) => sum + priceToNumber(l.product.price) * l.quantity, 0),
+    subtotal,
     add,
     updateQuantity,
     remove,

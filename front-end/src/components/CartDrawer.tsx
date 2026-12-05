@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { X, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
 import { Product } from '@/data/products';
 import { formatDA } from '@/lib/shop/api';
-import { priceToNumber } from '@/lib/shop/cart';
+import { useCart } from '@/lib/shop/cart';
 
 export interface CartItem {
   product: Product;
@@ -29,12 +29,10 @@ export default function CartDrawer({
   onUpdateQuantity,
   onRemoveItem,
 }: CartDrawerProps) {
+  const cart = useCart();
   if (!isOpen) return null;
 
-  const subtotal = items.reduce(
-    (acc, item) => acc + priceToNumber(item.product.price) * item.quantity,
-    0
-  );
+  const subtotal = cart.subtotal;
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden">
@@ -137,6 +135,12 @@ export default function CartDrawer({
                 <span>Sous-total</span>
                 <span className="text-base">{Math.round(subtotal)} DA</span>
               </div>
+              {cart.promo && <>
+                <div className="flex justify-between text-sm text-[#f05b2a]"><span>Code {cart.promo.code}</span><strong>−{formatDA(cart.discount)}</strong></div>
+                <div className="flex justify-between text-sm font-bold"><span>Total des produits</span><span>{formatDA(cart.total)}</span></div>
+                <button onClick={cart.removePromo} className="text-xs underline">Retirer le code promo</button>
+              </>}
+              {cart.promoPending && <p className="text-xs text-gray-500">Vérification du code promo…</p>}
               <p className="text-[11px] text-gray-500">Taxes incluses et frais de port calculés au paiement.</p>
               <Link
                 href="/panier"

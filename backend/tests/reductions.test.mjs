@@ -12,6 +12,7 @@ test('reductions persist independently, reach public prices, and govern authorit
   const mock = (model, method, replacement) => { const original = model[method]; model[method] = replacement; t.after(() => { model[method] = original; }); };
   let settings = { id: 1, reductions: {}, payCod: true, pages: { homepageOrder: ['hero'] }, freeShippingThreshold: 99999 };
   let savedOrder, promoUses = 0;
+  const coupon = { id: 'coupon', code: 'ECLORA15', isActive: true, type: 'PERCENT', value: 15, minOrder: 0, maxUses: null, usedCount: 0 };
   const offer = { ...defaultReductions, enabled: true };
   const product = { id: 'product', slug: 'product', name: 'Produit', status: 'ACTIVE', price: 10000, stock: 100, images: ['/main.webp'], shades: [], brand: { name: 'Brand', slug: 'brand' }, category: { name: 'Care', slug: 'care' }, createdAt: new Date(), updatedAt: new Date() };
   mock(prisma.storeSettings, 'upsert', async ({ update }) => (settings = { ...settings, ...update }));
@@ -26,7 +27,7 @@ test('reductions persist independently, reach public prices, and govern authorit
   mock(prisma.deliveryCommune, 'count', async () => 0);
   mock(prisma.deliveryCenter, 'count', async () => 0);
   mock(prisma.client, 'findUnique', async () => null);
-  mock(prisma.promoCode, 'findUnique', async () => ({ id: 'coupon', code: 'TEST', isActive: true, type: 'PERCENT', value: 10, minOrder: 0, maxUses: null, usedCount: 0 }));
+  mock(prisma.promoCode, 'findUnique', async () => coupon);
   mock(prisma, '$transaction', async callback => callback({
     client: { create: async ({ data }) => ({ ...data, id: 'guest' }) },
     promoCode: { update: async () => { promoUses++; } },
@@ -63,12 +64,52 @@ test('reductions persist independently, reach public prices, and govern authorit
     assert.equal(savedOrder.subtotal, 9000); assert.equal(savedOrder.total, 9000); assert.equal(savedOrder.items.create[0].unitPrice, 9000);
     assert.equal((await post('/shop/orders', { ...payload, deliveryType: 'HOME' })).status, 201);
     assert.equal(savedOrder.shippingFee, 500); assert.equal(savedOrder.total, 9500);
-    assert.equal((await post('/shop/promo/validate', { code: 'TEST', subtotal: 9000 })).status, 400);
-    assert.equal((await post('/shop/orders', { ...payload, promoCode: 'TEST' })).status, 400);
-    assert.equal(promoUses, 0);
+    const validate = () => post('/shop/promo/validate', { code: 'eclora15', subtotal: 1, items: payload.items });
+    // Coupon calculations use current original DB prices, ignoring a forged subtotal.
+    const preview = await (await validate()).json();
+    assert.equal(preview.subtotal, 10000); assert.equal(preview.discount, 1500);
+    assert.equal(preview.code, 'ECLORA15');
+    assert.equal((await post('/shop/promo/validate', { code: 'ECLORA15', subtotal: 9000 })).status, 400, 'older discounted-only tabs must refresh');
+    assert.equal((await post('/shop/orders', { ...payload, promoCode: 'ECLORA15' })).status, 201);
+    assert.equal(savedOrder.subtotal, 10000); assert.equal(savedOrder.items.create[0].unitPrice, 10000);
+    assert.equal(savedOrder.discount, 1500); assert.equal(savedOrder.shippingFee, 0); assert.equal(savedOrder.total, 8500); assert.equal(promoUses, 1);
+    // A saved legacy stacking switch cannot make discounts combine again.
     assert.equal((await save({ ...offer, allowPromoCodes: true }, 'admin')).status, 200);
-    assert.equal((await post('/shop/orders', { ...payload, promoCode: 'TEST' })).status, 201);
-    assert.equal(savedOrder.discount, 900); assert.equal(savedOrder.shippingFee, 0); assert.equal(savedOrder.total, 8100); assert.equal(promoUses, 1);
+    assert.equal((await post('/shop/orders', { ...payload, promoCode: 'ECLORA15' })).status, 201);
+    assert.equal(savedOrder.total, 8500);
+    // Selecting a smaller coupon also replaces, rather than retaining, the general offer.
+    coupon.value = 5;
+    assert.equal((await post('/shop/orders', { ...payload, promoCode: 'ECLORA15' })).status, 201);
+    assert.equal(savedOrder.total, 9500);
+    coupon.type = 'FIXED'; coupon.value = 1200;
+    assert.equal((await post('/shop/orders', { ...payload, promoCode: 'ECLORA15' })).status, 201);
+    assert.equal(savedOrder.total, 8800);
+    coupon.type = 'FREE_SHIPPING';
+    assert.equal((await post('/shop/orders', { ...payload, deliveryType: 'HOME', promoCode: 'ECLORA15' })).status, 201);
+    assert.equal(savedOrder.subtotal, 10000); assert.equal(savedOrder.discount, 0); assert.equal(savedOrder.shippingFee, 0); assert.equal(savedOrder.total, 10000);
+    coupon.type = 'PERCENT'; coupon.value = 15;
+    // Minimum purchase uses original prices when a coupon replaces the general offer.
+    coupon.minOrder = 10000;
+    assert.equal((await validate()).status, 200);
+    coupon.minOrder = 10001;
+    assert.equal((await validate()).status, 400);
+    coupon.minOrder = 0;
+    const usesBeforeInvalid = promoUses;
+    for (const invalid of [{isActive:false},{endsAt:new Date(0)},{startsAt:new Date(Date.now()+86400000)},{maxUses:0}]) {
+      const original = {...coupon}; Object.assign(coupon,invalid);
+      assert.equal((await validate()).status,400);
+      assert.equal((await post('/shop/orders',{...payload,promoCode:'ECLORA15'})).status,400);
+      for(const key of Object.keys(coupon))delete coupon[key]; Object.assign(coupon,original);
+    }
+    assert.equal(promoUses,usesBeforeInvalid,'invalid coupons must never record an order or consume uses');
+    // User example, with delivery disabled as an offer: 1000 -> 850 plus 300 delivery.
+    product.price = 1000;
+    assert.equal((await post('/shop/orders',{...payload,promoCode:'ECLORA15'})).status,201);
+    assert.equal(savedOrder.subtotal,1000); assert.equal(savedOrder.discount,150); assert.equal(savedOrder.total,1150);
+    // Removing the code returns to the general 10% reduction.
+    assert.equal((await post('/shop/orders',payload)).status,201);
+    assert.equal(savedOrder.subtotal,900); assert.equal(savedOrder.discount,0); assert.equal(savedOrder.total,1200);
+    product.price = 10000;
     await save({ ...offer, enabled: false, stopdeskThreshold: 0, homeThreshold: 0 });
     assert.equal((await post('/shop/orders', payload)).status, 201);
     assert.equal(savedOrder.total, 10300);

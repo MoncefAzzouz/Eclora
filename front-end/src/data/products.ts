@@ -46,6 +46,8 @@ export interface Product {
   slug?: string;
   stock?: number;
   priceValue?: number;
+  /** Stored product price before the automatic storewide reduction. */
+  basePriceValue?: number;
   brandSlug?: string;
   brandLogoUrl?: string;
   categorySlug?: string;

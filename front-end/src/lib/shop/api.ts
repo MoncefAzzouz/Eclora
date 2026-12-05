@@ -67,6 +67,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 // ─── Backend shapes ─────────────────────────────────────────────────────────
 
 export interface ApiProduct {
+  basePrice?: number;
   id: string;
   slug: string;
   name: string;
@@ -176,6 +177,7 @@ export function toProduct(p: ApiProduct): Product {
     title: p.name,
     volume: p.volume,
     price: formatDA(p.price),
+    basePriceValue: p.basePrice ?? p.price,
     originalPrice: p.compareAtPrice ? formatDA(p.compareAtPrice) : undefined,
     rating: p.rating,
     reviewsCount: p.reviewsCount,
@@ -268,10 +270,10 @@ export const shopApi = {
   changePassword: (current: string, next: string) =>
     request<void>('/shop/account/password', { method: 'PUT', body: JSON.stringify({ current, next }) }),
   myOrders: () => request<OrderConfirmation[]>('/shop/account/orders'),
-  validatePromo: (code: string, subtotal: number) =>
-    request<{ code: string; type: string; value: number; discount: number; freeShipping: boolean }>(
+  validatePromo: (code: string, items: { productId: string; quantity: number; shade?: string }[]) =>
+    request<{ code: string; type: string; value: number; subtotal: number; discount: number; freeShipping: boolean }>(
       '/shop/promo/validate',
-      { method: 'POST', body: JSON.stringify({ code, subtotal }) }
+      { method: 'POST', body: JSON.stringify({ code, items }) }
     ),
   createOrder: (payload: CheckoutPayload) =>
     request<OrderConfirmation>('/shop/orders', { method: 'POST', body: JSON.stringify(payload) }),

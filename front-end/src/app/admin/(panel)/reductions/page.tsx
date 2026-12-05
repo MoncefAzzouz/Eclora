@@ -42,7 +42,7 @@ function ReductionsForm({ saved }: { saved: Reductions }) {
           <Field label="Réduction (%)"><Input type="number" min={1} max={100} step={1} value={values.percentage} onChange={e => set('percentage', Number(e.target.value))} /></Field>
           <div className="flex items-center gap-3 rounded-2xl bg-orange-50 p-5"><Percent className="h-7 w-7 text-[#f05b2a]" /><div><p className="font-bold">{values.enabled ? `−${values.percentage} % sur tous les produits` : 'Réduction désactivée'}</p><p className="mt-1 text-sm text-slate-500">Exemple : 1 000 DA → {formatDA(values.enabled ? Math.round(1000 * (100 - values.percentage) / 100) : 1000)}</p></div></div>
         </div>
-        <Toggle checked={values.allowPromoCodes} onChange={v => set('allowPromoCodes', v)} label="Autoriser le cumul avec les codes promo" description="Si activé, le code promo s’applique sur les prix déjà réduits." />
+        <p className="rounded-xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-600">Un code promo valide remplace la réduction générale. Il s’applique sur les prix d’origine : les deux réductions ne se cumulent jamais.</p>
       </div>
     </Card>
     <Card title="Livraison gratuite" description="Définissez un seuil différent pour chaque mode de livraison. Saisissez 0 pour désactiver une offre.">
@@ -50,7 +50,7 @@ function ReductionsForm({ saved }: { saved: Reductions }) {
         <Field label="Retrait au bureau / Stop Desk (DA)" hint={values.stopdeskThreshold > 0 ? `Gratuit dès ${formatDA(values.stopdeskThreshold)} d’achat` : 'Offre désactivée'}><Input type="number" min={0} max={100000000} step={1} value={values.stopdeskThreshold} onChange={e => set('stopdeskThreshold', Number(e.target.value))} /></Field>
         <Field label="Livraison à domicile (DA)" hint={values.homeThreshold > 0 ? `Gratuite dès ${formatDA(values.homeThreshold)} d’achat` : 'Offre désactivée'}><Input type="number" min={0} max={100000000} step={1} value={values.homeThreshold} onChange={e => set('homeThreshold', Number(e.target.value))} /></Field>
       </div>
-      <div className="mt-6 flex gap-3 rounded-xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-600"><Truck className="mt-0.5 h-5 w-5 shrink-0" /><p>Les seuils sont calculés sur le montant des produits après la réduction générale, avant les codes promo. Le panier affiche le montant restant pour chaque mode de livraison.</p></div>
+      <div className="mt-6 flex gap-3 rounded-xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-600"><Truck className="mt-0.5 h-5 w-5 shrink-0" /><p>Les seuils sont calculés sur le montant des produits avant le code promo. Sans code promo, ils tiennent compte de la réduction générale. Le panier affiche le montant restant pour chaque mode de livraison.</p></div>
     </Card>
     <div className="flex justify-end gap-3">
       {dirty && <Button variant="secondary" onClick={() => setValues(baseline)}>Annuler</Button>}

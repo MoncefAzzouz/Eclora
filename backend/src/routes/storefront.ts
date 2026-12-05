@@ -1,4 +1,4 @@
-import { reductions, effectivePrice, priceFields, shippingThreshold, promoAllowed, basePriceBounds } from '../lib/reductions.js';
+import { reductions, effectivePrice, priceFields, shippingThreshold, basePriceBounds } from '../lib/reductions.js';
 import { homeLayout } from '../lib/home-layout.js';
 // Public API for the customer site. No authentication: anyone can browse and
 // order as a guest. Prices, shipping and discounts are always recomputed here —
@@ -416,17 +416,39 @@ function applyPromo(promo: PromoCode, subtotal: number, shippingFee: number) {
 shopRouter.post(
   '/promo/validate',
   handler(async (req, res) => {
-    const { code, subtotal } = z
-      .object({ code: z.string().min(1), subtotal: z.number().int().min(0) })
-      .parse(req.body);
-
-    if (!promoAllowed((await getSettings()).reductions)) throw badRequest('Les codes promo ne sont pas cumulables avec la réduction en cours');
-    const promo = await prisma.promoCode.findUnique({ where: { code: code.trim().toUpperCase() } });
+    const { code, subtotal: legacySubtotal, items } = z.object({
+      code: z.string().trim().min(1),
+      subtotal: z.number().int().min(0).optional(),
+      items: z.array(z.object({
+        productId: z.string().min(1), quantity: z.number().int().min(1).max(20),
+        shade: z.string().optional(),
+      })).min(1).max(500).optional(),
+    }).parse(req.body);
+    const [settings, promo] = await Promise.all([
+      getSettings(), prisma.promoCode.findUnique({ where: { code: code.toUpperCase() } }),
+    ]);
+    let subtotal: number;
+    if (items) {
+      const products = await prisma.product.findMany({
+        where: { id: { in: items.map(item => item.productId) }, status: 'ACTIVE' },
+        select: { id: true, price: true },
+      });
+      subtotal = items.reduce((sum, item) => {
+        const product = products.find(product => product.id === item.productId);
+        if (!product) throw badRequest('Un produit de votre panier n’est plus disponible');
+        return sum + product.price * item.quantity;
+      }, 0);
+    } else {
+      // Older tabs cannot combine a discounted subtotal with a second discount.
+      if (reductions(settings.reductions).enabled || legacySubtotal === undefined) {
+        throw badRequest('Actualisez la page pour appliquer votre code promo sur les prix d’origine');
+      }
+      subtotal = legacySubtotal;
+    }
     const problem = promoProblem(promo, subtotal);
     if (problem || !promo) return res.status(400).json({ error: problem ?? 'Code promo invalide' });
-
     const { discount, freeShipping } = applyPromo(promo, subtotal, 1);
-    res.json({ code: promo.code, type: promo.type, value: promo.value, discount, freeShipping });
+    res.json({ code: promo.code, type: promo.type, value: promo.value, subtotal, discount, freeShipping });
   })
 );
 
@@ -516,7 +538,7 @@ shopRouter.post(
         brand: product.brand.name,
         image: selection.image,
         shade: selection.shade,
-        unitPrice: effectivePrice(product.price, reductions(settings.reductions)),
+        unitPrice: input.promoCode?.trim() ? product.price : effectivePrice(product.price, reductions(settings.reductions)),
         quantity: item.quantity,
       };
     });
@@ -530,7 +552,6 @@ shopRouter.post(
     let discount = 0;
     let promo: PromoCode | null = null;
     if (input.promoCode?.trim()) {
-      if (!promoAllowed(settings.reductions)) throw badRequest('Les codes promo ne sont pas cumulables avec la réduction en cours');
       promo = await prisma.promoCode.findUnique({ where: { code: input.promoCode.trim().toUpperCase() } });
       const problem = promoProblem(promo, subtotal);
       if (problem || !promo) throw badRequest(problem ?? 'Code promo invalide');

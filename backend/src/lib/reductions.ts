@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const reductionsSchema = z.object({
   enabled: z.boolean(),
   percentage: z.number().int().min(1).max(100),
+  // Retained for older admin forms; coupons now always replace the general offer.
   allowPromoCodes: z.boolean(),
   stopdeskThreshold: z.number().int().min(0).max(100000000),
   homeThreshold: z.number().int().min(0).max(100000000),
@@ -26,17 +27,12 @@ export function effectivePrice(price: number, offer: Reductions): number {
 
 export function priceFields(product: { price: number; compareAtPrice?: number | null }, offer: Reductions) {
   const price = effectivePrice(product.price, offer);
-  return { price, compareAtPrice: price < product.price ? product.price : product.compareAtPrice };
+  return { price, basePrice: product.price, compareAtPrice: price < product.price ? product.price : product.compareAtPrice };
 }
 
 export function shippingThreshold(value: unknown, type: 'HOME' | 'STOPDESK'): number {
   const offer = reductions(value);
   return type === 'HOME' ? offer.homeThreshold : offer.stopdeskThreshold;
-}
-
-export function promoAllowed(value: unknown): boolean {
-  const offer = reductions(value);
-  return !offer.enabled || offer.allowPromoCodes;
 }
 
 /** Translate filters on displayed prices into bounds on stored base prices. */
