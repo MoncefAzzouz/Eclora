@@ -189,6 +189,7 @@ export interface Banner {
   badge?: string;
   buttonText: string;
   imageUrl: string;
+  mobileImageUrl?: string;
   link: string;
   isActive: boolean;
   position: number;

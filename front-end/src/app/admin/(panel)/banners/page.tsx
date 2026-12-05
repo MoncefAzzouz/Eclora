@@ -21,6 +21,7 @@ const EMPTY: Draft = {
   badge: '',
   buttonText: 'Découvrir',
   imageUrl: '',
+  mobileImageUrl: '',
   link: '/',
   isActive: true,
 };
@@ -99,6 +100,7 @@ export default function BannersPage() {
                           <span className="text-sm font-black">{b.title}</span>
                           {!b.isActive && <Badge>Désactivée</Badge>}
                           {schedule && <Badge tone="blue">{schedule}</Badge>}
+                          {placement === 'HERO' && b.mobileImageUrl && <Badge tone="blue">Image mobile</Badge>}
                         </div>
                         {b.subtitle && <div className="font-bold text-slate-700 mt-0.5">{b.subtitle}</div>}
                         {b.description && <p className="text-slate-500 mt-1 line-clamp-2">{b.description}</p>}
@@ -158,12 +160,22 @@ export default function BannersPage() {
             </div>
             <div className="space-y-4">
               <ImagePicker
-                label="Image *"
+                label={draft.placement === 'HERO' ? 'Image ordinateur *' : 'Image *'}
                 value={draft.imageUrl}
                 onChange={(imageUrl) => setDraft({ ...draft, imageUrl })}
-                aspect={draft.placement === 'HERO' ? '16/7' : '4/3'}
-                hint={draft.placement === 'HERO' ? 'Format large recommandé : 1800 × 800 px' : 'Format recommandé : 800 × 600 px'}
+                aspect={draft.placement === 'HERO' ? '3/1' : '4/3'}
+                hint={draft.placement === 'HERO' ? 'Format large recommandé : 2172 × 724 px' : 'Format recommandé : 800 × 600 px'}
               />
+              {draft.placement === 'HERO' && (
+                <ImagePicker
+                  label="Image mobile (optionnelle)"
+                  value={draft.mobileImageUrl ?? ''}
+                  onChange={(mobileImageUrl) => setDraft({ ...draft, mobileImageUrl })}
+                  aspect="9/10"
+                  fit="contain"
+                  hint="Format recommandé : 1080 × 1200 px. Affichée sur téléphone. Sans image mobile, l’image ordinateur est utilisée."
+                />
+              )}
               <Field label="Lien" hint={draft.placement === 'HERO' ? 'Toute la bannière ouvre ce lien. Ex : /shop/tout-les-produit' : 'Ex : /shop/parfum ou /product/dior-sauvage'}>
                 <Input value={draft.link} onChange={(e) => setDraft({ ...draft, link: e.target.value })} />
               </Field>

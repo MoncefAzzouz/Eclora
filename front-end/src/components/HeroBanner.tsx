@@ -5,7 +5,7 @@ import StoreImage from '@/components/StoreImage';
 import Link from 'next/link';
 import type { ApiBanner } from '@/lib/shop/api';
 import { getImageProps } from 'next/image';
-import { mobileHeroArtwork } from '@/lib/shop/hero-artwork';
+import { canOptimizeImage, storeImageSource } from '@/lib/shop/image-source';
 import { useVisibleAutoplay } from '@/lib/useVisibleAutoplay';
 
 interface HeroBannerProps {
@@ -37,8 +37,12 @@ export default function HeroBanner({ banners }: HeroBannerProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const currentIndex = activeIndex % slides.length;
   const banner = slides[currentIndex]!;
-  const mobileSrc = mobileHeroArtwork[banner.imageUrl];
-  const mobileImage = mobileSrc ? getImageProps({ src: mobileSrc, alt: banner.title, fill: true, sizes: '522px', quality: 75 }).props : undefined;
+  const mobileSrc = banner.mobileImageUrl ? storeImageSource(banner.mobileImageUrl) : undefined;
+  const mobileImage = mobileSrc ? getImageProps({
+    src: mobileSrc, alt: banner.title, fill: true,
+    sizes: 'calc(100vw - 24px)', quality: 75,
+    unoptimized: !canOptimizeImage(mobileSrc),
+  }).props : undefined;
 
   useEffect(() => {
     if (slides.length < 2 || !canAnimate) return;
@@ -48,7 +52,7 @@ export default function HeroBanner({ banners }: HeroBannerProps) {
 
   const artwork = (
     <picture>
-      {mobileImage && <source media="(max-width: 479px)" srcSet={mobileImage.srcSet} sizes={mobileImage.sizes} />}
+      {mobileImage && <source media="(max-width: 639px)" srcSet={mobileImage.srcSet ?? mobileImage.src} sizes={mobileImage.sizes} />}
       <StoreImage
         key={banner.id}
         src={banner.imageUrl}
@@ -56,16 +60,16 @@ export default function HeroBanner({ banners }: HeroBannerProps) {
         fill
         loading="eager"
         fetchPriority={currentIndex === 0 ? 'high' : 'auto'}
-        sizes="(max-width: 639px) 1260px, (max-width: 1440px) 100vw, 1376px"
+        sizes="(max-width: 639px) calc(100vw - 24px), (max-width: 1440px) 100vw, 1376px"
         quality={75}
-        className="object-cover object-[22%_center] sm:object-center"
+        className="object-contain object-center sm:object-cover"
       />
     </picture>
   );
 
   return (
     <section ref={root} aria-label="Bannières d’accueil" className="relative w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 mt-3 sm:mt-6">
-      <div className="relative isolate min-h-[420px] overflow-hidden rounded-2xl bg-neutral-100 shadow-[0_24px_70px_rgba(0,0,0,0.22)] sm:min-h-0 sm:aspect-[2172/724] sm:rounded-3xl">
+      <div className={`relative isolate ${mobileSrc ? 'aspect-[9/10]' : 'aspect-[2172/724]'} overflow-hidden rounded-2xl bg-neutral-100 shadow-[0_24px_70px_rgba(0,0,0,0.22)] sm:aspect-[2172/724] sm:rounded-3xl`}>
         {banner.link ? (
           <Link href={banner.link} aria-label="Découvrir la sélection" className="absolute inset-0 block focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white">
             {artwork}

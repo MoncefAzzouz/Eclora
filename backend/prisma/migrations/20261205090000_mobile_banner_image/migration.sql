@@ -1,0 +1,1 @@
+ALTER TABLE "Banner" ADD COLUMN IF NOT EXISTS "mobileImageUrl" TEXT;

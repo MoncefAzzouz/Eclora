@@ -177,6 +177,7 @@ export function banner(b: Banner) {
     badge: opt(b.badge),
     buttonText: b.buttonText,
     imageUrl: b.imageUrl,
+    mobileImageUrl: opt(b.mobileImageUrl),
     link: b.link,
     isActive: b.isActive,
     position: b.position,

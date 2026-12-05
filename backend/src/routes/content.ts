@@ -23,6 +23,9 @@ const bannerSchema = z.object({
   imageUrl: z
     .string()
     .refine((v) => /^https?:\/\//.test(v) || v.startsWith('/'), 'URL d’image invalide'),
+  mobileImageUrl: z.string().trim()
+    .refine((v) => v === '' || /^https?:\/\//.test(v) || v.startsWith('/'), 'URL d’image mobile invalide')
+    .nullish(),
   link: z.string().default('/'),
   isActive: z.boolean().default(true),
   startsAt: z.string().datetime().nullish(),
@@ -51,6 +54,7 @@ bannersRouter.post(
     const created = await prisma.banner.create({
       data: {
         ...input,
+        mobileImageUrl: input.mobileImageUrl || null,
         subtitle: input.subtitle || null,
         description: input.description || null,
         badge: input.badge || null,
@@ -75,6 +79,8 @@ bannersRouter.put(
       where: { id: req.params.id },
       data: {
         ...input,
+        // Older admin tabs omit this field; only clear it on an explicit removal.
+        mobileImageUrl: input.mobileImageUrl === undefined ? undefined : input.mobileImageUrl || null,
         subtitle: input.subtitle || null,
         description: input.description || null,
         badge: input.badge || null,

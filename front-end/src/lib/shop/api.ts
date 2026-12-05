@@ -105,6 +105,7 @@ export interface ApiBanner {
   badge?: string;
   buttonText: string;
   imageUrl: string;
+  mobileImageUrl?: string;
   link: string;
 }
 

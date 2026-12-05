@@ -222,6 +222,7 @@ model Banner {
   badge     String?
   buttonText String        @default("Découvrir")
   imageUrl  String
+  mobileImageUrl String?
   link      String         @default("/")
   isActive  Boolean        @default(true)
   position  Int            @default(0)
