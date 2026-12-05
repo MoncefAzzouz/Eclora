@@ -4,7 +4,7 @@ import type { OrderStatus, Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { badRequest, handler } from '../lib/http.js';
 import * as s from '../lib/serialize.js';
-import { SALES, requireRole } from '../middleware/auth.js';
+import { MANAGERS, SALES, requireRole } from '../middleware/auth.js';
 
 export const ordersRouter = Router();
 
@@ -25,6 +25,20 @@ ordersRouter.get(
   handler(async (_req, res) => {
     const orders = await prisma.order.findMany({ include, orderBy: { createdAt: 'desc' } });
     res.json(orders.map(s.order));
+  })
+);
+
+ordersRouter.delete(
+  '/',
+  requireRole(...MANAGERS),
+  handler(async (req, res) => {
+    const { ids } = z.object({
+      ids: z.array(z.string().trim().min(1).max(100)).min(1).max(1000),
+    }).strict().parse(req.body);
+    // One atomic delete; related items/history cascade through the database.
+    // Deleting a record is distinct from cancelling an order or a shipment.
+    const result = await prisma.order.deleteMany({ where: { id: { in: [...new Set(ids)] } } });
+    res.json({ deletedCount: result.count });
   })
 );
 

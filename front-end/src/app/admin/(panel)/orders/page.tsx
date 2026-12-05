@@ -3,9 +3,11 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Download, Phone } from 'lucide-react';
+import { Download, Phone, Trash2 } from 'lucide-react';
 import { api } from '@/lib/admin/api';
-import { readQueryParam, useApi } from '@/lib/admin/useApi';
+import { emitDataChanged, readQueryParam, useApi } from '@/lib/admin/useApi';
+import { useAuth } from '@/lib/admin/auth';
+import { useToast } from '@/components/admin/ui/Toast';
 import { formatDA, formatDateTime } from '@/lib/admin/format';
 import { DELIVERY_TYPE, ORDER_STATUS, PAYMENT_METHOD } from '@/lib/admin/constants';
 import { WILAYAS, wilayaName } from '@/lib/admin/wilayas';
@@ -13,6 +15,7 @@ import type { Order, OrderStatus } from '@/types/admin';
 import {
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   ErrorState,
   LoadingState,
@@ -27,6 +30,7 @@ import {
 } from '@/components/admin/ui';
 
 type Filter = 'ALL' | OrderStatus;
+const MAX_SELECTION = 1000;
 
 function exportCsv(orders: Order[]) {
   const header = ['Numéro', 'Date', 'Client', 'Téléphone', 'Wilaya', 'Commune', 'Adresse', 'Livraison', 'Paiement', 'Articles', 'Total (DA)', 'Statut'];
@@ -55,6 +59,9 @@ function exportCsv(orders: Order[]) {
 
 export default function OrdersPage() {
   const router = useRouter();
+  const toast = useToast();
+  const { user } = useAuth();
+  const canDelete = user?.role === 'OWNER' || user?.role === 'ADMIN';
   const { data: orders, loading, error, reload } = useApi(() => api.orders.list());
   // Initial render is a loading state on server and client alike, so reading the URL here is hydration-safe.
   const [status, setStatus] = useState<Filter>(() => {
@@ -63,6 +70,9 @@ export default function OrdersPage() {
   });
   const [query, setQuery] = useState('');
   const [wilaya, setWilaya] = useState('');
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [toDelete, setToDelete] = useState<Order[] | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase().replace(/\s/g, '');
@@ -79,6 +89,32 @@ export default function OrdersPage() {
 
   if (loading) return <LoadingState />;
   if (error || !orders) return <ErrorState message={error ?? 'Erreur'} onRetry={reload} />;
+
+  const selectedOrders = filtered.filter(order => selected.has(order.id));
+  const selectableOrders = filtered.slice(0, MAX_SELECTION);
+  const allSelected = selectableOrders.length > 0 && selectableOrders.every(order => selected.has(order.id));
+  const toggleSelected = (id: string) => setSelected(previous => {
+    const next = new Set(previous);
+    if (next.has(id)) next.delete(id);
+    else if (next.size < MAX_SELECTION) next.add(id);
+    return next;
+  });
+  const confirmDelete = async () => {
+    if (!toDelete?.length || deleting) return;
+    setDeleting(true);
+    try {
+      const { deletedCount } = await api.orders.removeMany(toDelete.map(order => order.id));
+      toast.success(`${deletedCount} commande${deletedCount > 1 ? 's' : ''} supprimée${deletedCount > 1 ? 's' : ''}`);
+      setSelected(new Set());
+      setToDelete(null);
+      emitDataChanged();
+      reload();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Suppression impossible');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const count = (s: OrderStatus) => orders.filter((o) => o.status === s).length;
   const tabs: { id: Filter; label: string; count?: number }[] = [
@@ -100,11 +136,11 @@ export default function OrdersPage() {
 
       <Card padded={false}>
         <div className="px-4 pt-2">
-          <Tabs tabs={tabs} value={status} onChange={setStatus} />
+          <Tabs tabs={tabs} value={status} onChange={value => { setStatus(value); setSelected(new Set()); }} />
         </div>
         <div className="flex flex-col sm:flex-row gap-2 px-4 pb-4">
-          <SearchInput value={query} onChange={setQuery} placeholder="N° de commande, nom, téléphone..." className="flex-1" />
-          <Select value={wilaya} onChange={(e) => setWilaya(e.target.value)} className="sm:w-56">
+          <SearchInput value={query} onChange={value => { setQuery(value); setSelected(new Set()); }} placeholder="N° de commande, nom, téléphone..." className="flex-1" />
+          <Select value={wilaya} onChange={(e) => { setWilaya(e.target.value); setSelected(new Set()); }} className="sm:w-56">
             <option value="">Toutes les wilayas</option>
             {WILAYAS.map((w) => (
               <option key={w.code} value={w.code}>
@@ -114,12 +150,31 @@ export default function OrdersPage() {
           </Select>
         </div>
 
+        {canDelete && selectedOrders.length > 0 && (
+          <div className="flex flex-wrap items-center gap-3 border-y border-orange-100 bg-orange-50 px-4 py-3 text-xs">
+            <span className="font-bold text-slate-900">{selectedOrders.length} commande{selectedOrders.length > 1 ? 's' : ''} sélectionnée{selectedOrders.length > 1 ? 's' : ''}</span>
+            <Button size="sm" variant="danger" icon={Trash2} onClick={() => setToDelete(selectedOrders)} disabled={deleting}>Supprimer la sélection</Button>
+            <button type="button" onClick={() => setSelected(new Set())} disabled={deleting} className="font-semibold text-slate-600 hover:underline sm:ml-auto">Désélectionner</button>
+          </div>
+        )}
+
         {filtered.length === 0 ? (
           <EmptyState title="Aucune commande" description="Aucune commande ne correspond à ces filtres." />
         ) : (
           <Table>
             <thead>
               <tr>
+                {canDelete && <Th className="w-12">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-orange-600"
+                    aria-label={filtered.length > MAX_SELECTION ? `Sélectionner les ${MAX_SELECTION} premières commandes affichées` : 'Sélectionner toutes les commandes affichées'}
+                    checked={allSelected}
+                    ref={input => { if (input) input.indeterminate = selectedOrders.length > 0 && !allSelected; }}
+                    disabled={deleting}
+                    onChange={() => setSelected(allSelected ? new Set() : new Set(selectableOrders.map(order => order.id)))}
+                  />
+                </Th>}
                 <Th>Commande</Th>
                 <Th>Client</Th>
                 <Th className="hidden md:table-cell">Wilaya</Th>
@@ -130,7 +185,18 @@ export default function OrdersPage() {
             </thead>
             <tbody>
               {filtered.map((o) => (
-                <tr key={o.id} onClick={() => router.push(`/admin/orders/${o.id}`)} className="hover:bg-slate-50 cursor-pointer">
+                <tr key={o.id} onClick={() => router.push(`/admin/orders/${o.id}`)} className={`cursor-pointer hover:bg-slate-50 ${selected.has(o.id) ? 'bg-orange-50' : ''}`}>
+                  {canDelete && <Td className="w-12">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-orange-600"
+                      aria-label={`Sélectionner la commande ${o.number}`}
+                      checked={selected.has(o.id)}
+                      disabled={deleting || (!selected.has(o.id) && selectedOrders.length >= MAX_SELECTION)}
+                      onClick={event => event.stopPropagation()}
+                      onChange={() => toggleSelected(o.id)}
+                    />
+                  </Td>}
                   <Td>
                     <Link href={`/admin/orders/${o.id}`} className="font-black text-slate-900 hover:underline" onClick={(e) => e.stopPropagation()}>
                       {o.number}
@@ -159,6 +225,14 @@ export default function OrdersPage() {
           </Table>
         )}
       </Card>
+      <ConfirmDialog
+        open={!!toDelete}
+        onClose={() => { if (!deleting) setToDelete(null); }}
+        onConfirm={confirmDelete}
+        loading={deleting}
+        title={`Supprimer ${toDelete?.length ?? 0} commande${(toDelete?.length ?? 0) > 1 ? 's' : ''} ?`}
+        message={`Les commandes sélectionnées (${toDelete?.slice(0, 5).map(order => order.number).join(', ')}${(toDelete?.length ?? 0) > 5 ? '…' : ''}), leurs articles et leur historique seront définitivement supprimés. Les stocks et les expéditions ne sont pas modifiés.`}
+      />
     </div>
   );
 }

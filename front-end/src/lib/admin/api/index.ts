@@ -231,6 +231,7 @@ const brands = {
 // ─── Orders ─────────────────────────────────────────────────────────────────
 const orders = {
   list: () => request<Order[]>('/admin/orders'),
+  removeMany: (ids: string[]) => request<{ deletedCount: number }>('/admin/orders', { method: 'DELETE', body: { ids } }),
   get: (id: string) => request<Order>(`/admin/orders/${id}`),
   updateStatus: (id: string, status: OrderStatus, note?: string) =>
     request<Order>(`/admin/orders/${id}/status`, { method: 'PATCH', body: { status, note } }),
