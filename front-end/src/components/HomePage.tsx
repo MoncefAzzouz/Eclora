@@ -57,7 +57,7 @@ export default function HomePage({ initialData }: { initialData: HomePayload | n
           {(data?.layout ?? ['hero', 'dual', 'brands', 'distributors', ...sections.slice(0, 1).map(s => `section:${s.id}`), 'middle', ...sections.slice(1).map(s => `section:${s.id}`)]).map(key => {
             if (key === 'distributors') return <OfficialDistributors key={key} />;
             if (key === 'brands') return <BrandCarousel key={key} />;
-            if (key === 'hero') return <HeroBanner key={key} onDiscover={scrollToProducts} banners={data?.banners.hero} />;
+            if (key === 'hero') return <HeroBanner key={key} banners={data?.banners.hero} />;
             if (key === 'dual') return <PromoGrid key={key} onDiscover={scrollToProducts} banners={data?.banners.dual} />;
             if (key === 'middle') return <MiddleBanner key={key} banners={data?.banners.middle} />;
             const section = sections.find(s => `section:${s.id}` === key);

@@ -103,7 +103,7 @@ export default function BannersPage() {
                         {b.subtitle && <div className="font-bold text-slate-700 mt-0.5">{b.subtitle}</div>}
                         {b.description && <p className="text-slate-500 mt-1 line-clamp-2">{b.description}</p>}
                         <div className="text-[11px] text-slate-400 mt-2 flex items-center gap-1">
-                          Bouton « {b.buttonText} » <ExternalLink className="w-3 h-3" /> {b.link}
+                          {placement === 'HERO' ? 'Bannière cliquable' : `Bouton « ${b.buttonText} »`} <ExternalLink className="w-3 h-3" /> {b.link}
                         </div>
                       </div>
                       <div className="flex sm:flex-col items-center gap-1 justify-between">
@@ -146,13 +146,15 @@ export default function BannersPage() {
                   {(Object.keys(BANNER_PLACEMENT) as BannerPlacement[]).map((p) => <option key={p} value={p}>{BANNER_PLACEMENT[p].label}</option>)}
                 </Select>
               </Field>
-              <Field label="Titre *"><Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></Field>
+              <Field label="Titre *" hint={draft.placement === 'HERO' ? 'Nom utilisé dans l’administration et pour décrire l’image. Aucun texte n’est affiché sur le visuel.' : undefined}><Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></Field>
+              {draft.placement !== 'HERO' && <>
               <Field label="Sous-titre"><Input value={draft.subtitle ?? ''} onChange={(e) => setDraft({ ...draft, subtitle: e.target.value })} /></Field>
               <Field label="Description"><Textarea rows={3} value={draft.description ?? ''} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></Field>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field label="Texte du bouton"><Input value={draft.buttonText} onChange={(e) => setDraft({ ...draft, buttonText: e.target.value })} /></Field>
                 <Field label="Badge"><Input value={draft.badge ?? ''} onChange={(e) => setDraft({ ...draft, badge: e.target.value })} placeholder="Nouveau" /></Field>
               </div>
+              </>}
             </div>
             <div className="space-y-4">
               <ImagePicker
@@ -162,7 +164,7 @@ export default function BannersPage() {
                 aspect={draft.placement === 'HERO' ? '16/7' : '4/3'}
                 hint={draft.placement === 'HERO' ? 'Format large recommandé : 1800 × 800 px' : 'Format recommandé : 800 × 600 px'}
               />
-              <Field label="Lien" hint="Ex : /shop/parfum ou /product/dior-sauvage">
+              <Field label="Lien" hint={draft.placement === 'HERO' ? 'Toute la bannière ouvre ce lien. Ex : /shop/tout-les-produit' : 'Ex : /shop/parfum ou /product/dior-sauvage'}>
                 <Input value={draft.link} onChange={(e) => setDraft({ ...draft, link: e.target.value })} />
               </Field>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
