@@ -1,5 +1,6 @@
 'use client';
 
+import { shippingThreshold } from '@/lib/reductions';
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -98,16 +99,16 @@ export default function CheckoutPage() {
 
   // Promo code entered in the cart.
   // Read once; it is not rendered, so the server's empty value cannot cause a mismatch.
-  const [promoCode] = useState(() => {
+  const [promoCode, setPromoCode] = useState(() => {
     try {
       return typeof window === 'undefined' ? '' : sessionStorage.getItem('eclora-promo') ?? '';
     } catch {
       return '';
     }
   });
-  const { data: promo } = useAsyncData(
-    async () => (promoCode && subtotal > 0 ? shopApi.validatePromo(promoCode, subtotal).catch(() => null) : null),
-    [promoCode, subtotal]
+  const { data: promo, loading: promoLoading, error: promoError } = useAsyncData(
+    async () => (promoCode && subtotal > 0 ? shopApi.validatePromo(promoCode, subtotal) : null),
+    [promoCode, subtotal, cart.reductions]
   );
 
   // Exact fee from the server once the destination is complete.
@@ -118,10 +119,11 @@ export default function CheckoutPage() {
       quoteReady
         ? shopApi.deliveryQuote({ wilayaCode: wilayaCode!, communeId, deliveryType: effectiveType, stopdeskId, subtotal })
         : null,
-    [quoteReady, wilayaCode, communeId, effectiveType, stopdeskId, subtotal]
+    [quoteReady, wilayaCode, communeId, effectiveType, stopdeskId, subtotal, cart.reductions]
   );
 
-  const threshold = data?.settings.freeShippingThreshold ?? 0;
+  const offers = cart.reductions ?? data?.settings.reductions;
+  const threshold = shippingThreshold(offers, effectiveType);
   const shippingFee = quote ? (promo?.freeShipping ? 0 : quote.fee) : null;
   const discount = promo?.discount ?? 0;
   const total = subtotal - discount + (shippingFee ?? 0);
@@ -145,6 +147,10 @@ export default function CheckoutPage() {
     e.preventDefault();
     setError(null);
 
+    if (cart.pricing) return setError('Vérification des prix en cours.');
+    if (cart.pricingError) return setError(cart.pricingError);
+    if (promoCode && promoLoading) return setError('Vérification du code promo en cours.');
+    if (promoCode && promoError) return setError(promoError);
     if (cart.items.length === 0) return setError('Votre panier est vide.');
     if (!form.customerName.trim()) return setError('Indiquez votre nom et prénom.');
     if (!form.customerPhone.trim()) return setError('Indiquez votre numéro de téléphone.');
@@ -366,6 +372,7 @@ export default function CheckoutPage() {
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 {deliveryOptions.map(({ type, title, hint, icon: Icon, price, disabled, note }) => {
                   const active = effectiveType === type;
+                  const optionThreshold = shippingThreshold(offers, type);
                   return (
                     <button
                       type="button"
@@ -388,7 +395,7 @@ export default function CheckoutPage() {
                             ? 'Choisissez une wilaya'
                             : price === undefined
                             ? '—'
-                            : threshold > 0 && subtotal >= threshold
+                            : optionThreshold > 0 && subtotal >= optionThreshold
                             ? 'Offerte'
                             : `${type === 'STOPDESK' && !stopdeskId && centers.length > 1 ? 'dès ' : ''}${formatDA(price)}`}
                         </span>
@@ -529,9 +536,12 @@ export default function CheckoutPage() {
               </div>
             </dl>
 
+            {cart.pricing && <p className="text-sm text-slate-500">Vérification des prix…</p>}
+            {cart.pricingError && <p role="alert" className="text-sm text-red-700">{cart.pricingError} <button type="button" onClick={cart.refreshPrices} className="underline">Réessayer</button></p>}
+            {promoCode && promoError && <p role="alert" className="text-sm text-red-700">{promoError} <button type="button" className="underline" onClick={() => { setPromoCode(''); try { sessionStorage.removeItem('eclora-promo'); } catch { /* blocked storage */ } }}>Retirer le code promo</button></p>}
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || cart.pricing || !!cart.pricingError || (!!promoCode && promoLoading)}
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#f05b2a] to-[#faae3c] px-7 py-4 text-sm font-black uppercase tracking-wide text-white shadow-md transition hover:brightness-105 active:scale-[0.99] disabled:opacity-60"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}

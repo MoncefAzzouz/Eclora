@@ -318,6 +318,8 @@ const yalidine = {
 
 // ─── Settings & team ────────────────────────────────────────────────────────
 const settings = {
+  reductions: () => request<import('@/lib/reductions').Reductions>('/admin/settings/reductions'),
+  saveReductions: (value: import('@/lib/reductions').Reductions) => request<import('@/lib/reductions').Reductions>('/admin/settings/reductions', { method: 'PUT', body: value }),
   launch: () => request<{ enabled: boolean; opensAt: string }>('/admin/settings/launch'),
   saveLaunch: (enabled: boolean) => request<{ enabled: boolean; opensAt: string }>('/admin/settings/launch', { method: 'PUT', body: { enabled } }),
   get: () => request<StoreSettings>('/admin/settings'),

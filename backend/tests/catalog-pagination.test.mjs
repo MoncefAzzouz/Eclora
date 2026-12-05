@@ -1,5 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import express from 'express';import {prisma} from '../dist/lib/prisma.js';import {shopRouter} from '../dist/routes/storefront.js';import {errorHandler} from '../dist/middleware/error.js';
-test('catalogue pagination bounds cards, preserves total, and counts brands across all pages',async()=>{
+test('catalogue pagination bounds cards, preserves total, and counts brands across all pages',async(t)=>{
+ const previousSettings = prisma.storeSettings.upsert; prisma.storeSettings.upsert = async () => ({ reductions: {} }); t.after(() => { prisma.storeSettings.upsert = previousSettings; });
  const fixture=Array.from({length:49},(_,i)=>({id:String(i),slug:String(i),name:'Product '+i,price:i*100,stock:i%2,shades:[],createdAt:new Date(0),updatedAt:new Date(0),brand:{name:i<30?'Brand A':'Brand B',slug:i<30?'a':'b'},category:{name:'Care',slug:'care'}}));
  const originals={count:prisma.product.count,find:prisma.product.findMany};const calls=[];
  const filtered=w=>fixture.filter(p=>(!w.brand||w.brand.slug.in.includes(p.brand.slug))&&(!w.stock||p.stock>0)&&(!w.price||(!(w.price.gte>p.price)&&!(w.price.lte<p.price))));

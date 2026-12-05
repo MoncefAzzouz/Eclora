@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import FreeShippingProgress from '@/components/FreeShippingProgress';
 import { Heart, Info, ChevronUp, ChevronDown, ShieldCheck, Check } from 'lucide-react';
 import { Product } from '@/data/products';
 import { useCart, priceToNumber } from '@/lib/shop/cart';
@@ -20,6 +21,7 @@ export default function PanierPage() {
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [promoCode, setPromoCode] = useState('');
   const [promoApplied, setPromoApplied] = useState(false);
+  const [appliedCode, setAppliedCode] = useState('');
   const [promoError, setPromoError] = useState<string | null>(null);
   const [promoDiscount, setPromoDiscount] = useState(0);
   const [isPromoOpen, setIsPromoOpen] = useState(true);
@@ -62,6 +64,7 @@ export default function PanierPage() {
       const result = await shopApi.validatePromo(promoCode.trim(), Math.round(subtotal));
       setPromoDiscount(result.discount);
       setPromoApplied(true);
+      setAppliedCode(result.code);
       try {
         sessionStorage.setItem('eclora-promo', promoCode.trim().toUpperCase());
       } catch {
@@ -73,6 +76,21 @@ export default function PanierPage() {
       setPromoError(err instanceof Error ? err.message : 'Code promo invalide');
     }
   };
+
+  useEffect(() => {
+    if (!appliedCode) return;
+    let cancelled = false;
+    setPromoDiscount(0);
+    shopApi.validatePromo(appliedCode, Math.round(subtotal)).then(result => {
+      if (!cancelled) { setPromoDiscount(result.discount); setPromoApplied(true); }
+    }).catch(err => {
+      if (cancelled) return;
+      setPromoApplied(false); setAppliedCode('');
+      setPromoError(err instanceof Error ? err.message : 'Code promo invalide');
+      try { sessionStorage.removeItem('eclora-promo'); } catch { /* blocked storage */ }
+    });
+    return () => { cancelled = true; };
+  }, [appliedCode, subtotal, cart.reductions]);
 
   return (
     <div className="min-h-screen bg-[#f8f8f8] text-black font-sans">
@@ -131,6 +149,9 @@ export default function PanierPage() {
               Panier
             </h1>
 
+            <FreeShippingProgress subtotal={subtotal} />
+            {cart.pricing && <p className="text-sm text-slate-500">Vérification des prix…</p>}
+            {cart.pricingError && <p role="alert" className="text-sm text-red-700">{cart.pricingError} <button onClick={cart.refreshPrices} className="underline">Réessayer</button></p>}
             {/* Cart Items List */}
             {items.length > 0 ? (
               <div className="space-y-4">

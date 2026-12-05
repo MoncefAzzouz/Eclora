@@ -306,6 +306,7 @@ model DeliveryCenter {
 // ─── Settings & staff ───────────────────────────────────────────────────────
 
 model StoreSettings {
+  reductions Json @default("{}")
   id                    Int      @id @default(1)
   storeName             String   @default("Eclora")
   contactEmail          String   @default("contact@eclora.dz")

@@ -9,6 +9,7 @@ import {
   Image as ImageIcon,
   SlidersHorizontal,
   TicketPercent,
+  Percent,
   Truck,
   Settings,
 } from 'lucide-react';
@@ -56,6 +57,7 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { href: '/admin/homepage', label: "Page d'accueil", icon: SlidersHorizontal, roles: CATALOG },
       { href: '/admin/banners', label: 'Bannières', icon: ImageIcon, roles: CATALOG },
       { href: '/admin/promo-codes', label: 'Codes promo', icon: TicketPercent, roles: CATALOG },
+      { href: '/admin/reductions', label: 'Réductions', icon: Percent, roles: MANAGERS },
       { href: '/admin/delivery', label: 'Livraison', icon: Truck, roles: MANAGERS },
       { href: '/admin/settings', label: 'Paramètres', icon: Settings, roles: MANAGERS },
     ],

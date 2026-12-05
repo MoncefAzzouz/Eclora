@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
 import { Save, Plus, Edit2, Trash2 } from 'lucide-react';
 import { api } from '@/lib/admin/api';
@@ -91,9 +92,8 @@ function StoreForm({ section, saved: data, reload }: { section: 'store' | 'payme
           </div>
         </Card>
         <Card title="Livraison gratuite">
-          <Field label="Seuil de livraison gratuite (DA)" hint={values.freeShippingThreshold ? `Livraison offerte dès ${formatDA(values.freeShippingThreshold)}` : '0 = jamais gratuite'}>
-            <Input type="number" min={0} step={500} value={values.freeShippingThreshold} onChange={(e) => set('freeShippingThreshold', Number(e.target.value))} className="max-w-xs" />
-          </Field>
+          <p className="text-sm text-slate-500">Les seuils de livraison gratuite au bureau et à domicile se règlent dans la page Réductions.</p>
+          <Link href="/admin/reductions" className="mt-3 inline-block font-semibold text-[#f05b2a] hover:underline">Gérer les réductions et la livraison gratuite →</Link>
         </Card>
         {saveBar}
       </div>

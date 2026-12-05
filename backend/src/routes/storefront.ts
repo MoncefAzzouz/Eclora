@@ -1,3 +1,4 @@
+import { reductions, effectivePrice, priceFields, shippingThreshold, promoAllowed, basePriceBounds } from '../lib/reductions.js';
 import { homeLayout } from '../lib/home-layout.js';
 // Public API for the customer site. No authentication: anyone can browse and
 // order as a guest. Prices, shipping and discounts are always recomputed here —
@@ -35,6 +36,7 @@ shopRouter.get(
       announcementTexts: full.announcementEnabled ? full.announcementTexts : [],
       announcementInterval: full.announcementInterval,
       freeShippingThreshold: full.freeShippingThreshold,
+      reductions: full.reductions,
       payments: full.payments,
       socials: full.socials,
       maintenanceMode: full.maintenanceMode,
@@ -127,6 +129,7 @@ shopRouter.get(
           .filter((entry) => entry.product.status === 'ACTIVE')
           .map((entry) => ({
             ...s.product(entry.product),
+            ...priceFields(entry.product, reductions(settings.reductions)),
             brandName: entry.product.brand.name,
             categorySlug: entry.product.category.slug,
           })),
@@ -142,8 +145,9 @@ shopRouter.get(
 /** Lowercase without accents or apostrophes: "L'Oréal Crème" → "loreal creme". */
 const fold = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’`]/g, '').toLowerCase();
 
-const listItem = (p: Prisma.ProductGetPayload<{ include: typeof listInclude }>) => ({
+const listItem = (p: Prisma.ProductGetPayload<{ include: typeof listInclude }>, offer = reductions(undefined)) => ({
   ...s.product(p),
+  ...priceFields(p, offer),
   brandName: p.brand.name,
   brandSlug: p.brand.slug,
   categorySlug: p.category.slug,
@@ -174,9 +178,11 @@ shopRouter.get(
         limit: z.coerce.number().int().positive().max(500).optional(),
         offset: z.coerce.number().int().min(0).optional(),
         facets: z.enum(['1']).optional(),
+        ids: z.string().max(12000).optional(),
       })
       .parse(req.query);
 
+    const offer = reductions((await getSettings()).reductions);
     const orderBy: Prisma.ProductOrderByWithRelationInput =
       query.sort === 'price-asc' ? { price: 'asc' }
       : query.sort === 'price-desc' ? { price: 'desc' }
@@ -188,12 +194,13 @@ shopRouter.get(
 
     const where: Prisma.ProductWhereInput = {
       ...activeProduct,
+      ...(query.ids ? { id: { in: query.ids.split(',').filter(Boolean).slice(0, 500) } } : {}),
       ...(query.category ? { category: { slug: query.category } } : {}),
       ...(query.subcategory ? { subcategory: { slug: query.subcategory } } : {}),
       ...(brands?.length ? { brand: { slug: { in: brands } } } : {}),
       ...(query.inStock ? { stock: { gt: 0 } } : {}),
       ...(query.minPrice !== undefined || query.maxPrice !== undefined
-        ? { price: { ...(query.minPrice !== undefined ? { gte: query.minPrice } : {}), ...(query.maxPrice !== undefined ? { lte: query.maxPrice } : {}) } }
+        ? { price: basePriceBounds(query.minPrice, query.maxPrice, offer) }
         : {}),
     };
 
@@ -218,7 +225,7 @@ shopRouter.get(
           return words.every((w) => text.includes(w));
         })
         .map((p) => p.id);
-      where.id = { in: ids };
+      where.id = { in: query.ids ? ids.filter(id => query.ids!.split(',').includes(id)) : ids };
     }
 
     const [total, products] = await Promise.all([
@@ -231,7 +238,7 @@ shopRouter.get(
       const entry = counts.get(brand.slug) ?? { ...brand, count: 0 };
       entry.count++; counts.set(brand.slug, entry);
     }
-    res.json({ total, products: products.map(listItem), ...(query.facets ? { brands: [...counts.values()].sort((a, b) => a.name.localeCompare(b.name)) } : {}) });
+    res.json({ total, products: products.map(p => listItem(p, offer)), ...(query.facets ? { brands: [...counts.values()].sort((a, b) => a.name.localeCompare(b.name)) } : {}) });
   })
 );
 
@@ -258,8 +265,9 @@ shopRouter.get(
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       take: 12 - preferred.length,
     }) : [];
+    const offer = reductions((await getSettings()).reductions);
     res.json([...preferred, ...rest].map((item) => {
-      const card = listItem(item);
+      const card = listItem(item, offer);
       return {
         ...card,
         images: card.images.slice(0, 1),
@@ -288,7 +296,7 @@ shopRouter.get(
       take: 20,
     });
 
-    res.json({ ...listItem(product), brandLogoUrl: product.brand.logoUrl ?? undefined, reviews: reviews.map(s.review) });
+    res.json({ ...listItem(product, reductions((await getSettings()).reductions)), brandLogoUrl: product.brand.logoUrl ?? undefined, reviews: reviews.map(s.review) });
   })
 );
 
@@ -384,7 +392,7 @@ shopRouter.post(
       })
       .parse(req.body);
     const settings = await getSettings();
-    res.json(await quote(input, settings.freeShippingThreshold));
+    res.json(await quote(input, shippingThreshold(settings.reductions, input.deliveryType)));
   })
 );
 
@@ -412,6 +420,7 @@ shopRouter.post(
       .object({ code: z.string().min(1), subtotal: z.number().int().min(0) })
       .parse(req.body);
 
+    if (!promoAllowed((await getSettings()).reductions)) throw badRequest('Les codes promo ne sont pas cumulables avec la réduction en cours');
     const promo = await prisma.promoCode.findUnique({ where: { code: code.trim().toUpperCase() } });
     const problem = promoProblem(promo, subtotal);
     if (problem || !promo) return res.status(400).json({ error: problem ?? 'Code promo invalide' });
@@ -507,13 +516,13 @@ shopRouter.post(
         brand: product.brand.name,
         image: selection.image,
         shade: selection.shade,
-        unitPrice: product.price,
+        unitPrice: effectivePrice(product.price, reductions(settings.reductions)),
         quantity: item.quantity,
       };
     });
 
     const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
-    const delivery = await quote({ ...input, subtotal }, settings.freeShippingThreshold);
+    const delivery = await quote({ ...input, subtotal }, shippingThreshold(settings.reductions, input.deliveryType));
     let shippingFee = delivery.fee;
     const commune = delivery.communeName ?? input.commune;
     if (commune.length < 2) throw badRequest('La commune est requise');
@@ -521,6 +530,7 @@ shopRouter.post(
     let discount = 0;
     let promo: PromoCode | null = null;
     if (input.promoCode?.trim()) {
+      if (!promoAllowed(settings.reductions)) throw badRequest('Les codes promo ne sont pas cumulables avec la réduction en cours');
       promo = await prisma.promoCode.findUnique({ where: { code: input.promoCode.trim().toUpperCase() } });
       const problem = promoProblem(promo, subtotal);
       if (problem || !promo) throw badRequest(problem ?? 'Code promo invalide');

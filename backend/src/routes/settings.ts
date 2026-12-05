@@ -1,4 +1,5 @@
 // Store settings and the admin team.
+import { reductions, reductionsSchema } from '../lib/reductions.js';
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
@@ -54,6 +55,20 @@ settingsRouter.get(
     res.json(s.settings(await getSettings()));
   })
 );
+
+settingsRouter.get('/reductions', requireRole(...MANAGERS), handler(async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(reductions((await getSettings()).reductions));
+}));
+
+settingsRouter.put('/reductions', requireRole(...MANAGERS), handler(async (req, res) => {
+  const input = reductionsSchema.parse(req.body);
+  const updated = await prisma.storeSettings.upsert({
+    where: { id: 1 }, create: { id: 1, reductions: input }, update: { reductions: input },
+  });
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(reductions(updated.reductions));
+}));
 
 settingsRouter.get('/launch', requireRole(...MANAGERS), handler(async (_req, res) => {
   const settings = await getSettings();

@@ -1,7 +1,9 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useState, useSyncExternalStore } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import type { Product } from '@/data/products';
+import { shopApi, toProduct } from './api';
+import { defaultReductions, type Reductions } from '@/lib/reductions';
 
 export interface CartLine {
   product: Product;
@@ -10,6 +12,10 @@ export interface CartLine {
 }
 
 interface CartApi {
+  reductions?: Reductions;
+  pricing: boolean;
+  pricingError: string | null;
+  refreshPrices: () => void;
   items: CartLine[];
   /** Total number of units, for the header badge. */
   count: number;
@@ -84,6 +90,44 @@ const CartContext = createContext<CartApi | null>(null);
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const items = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
   const [isOpen, setOpen] = useState(false);
+  const [reductions, setReductions] = useState<Reductions>();
+  const [pricing, setPricing] = useState(true);
+  const [pricingError, setPricingError] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
+  const refreshPrices = useCallback(() => setRevision(v => v + 1), []);
+  const ids = [...new Set(items.map(line => line.product.id))].sort().join(',');
+
+  useEffect(() => {
+    let cancelled = false;
+    setPricing(true); setPricingError(null);
+    Promise.all([
+      shopApi.settings(),
+      ids ? shopApi.products({ ids, limit: 500 }) : Promise.resolve({ products: [] }),
+    ]).then(([settings, result]) => {
+      if (cancelled) return;
+      setReductions(settings.reductions ?? defaultReductions);
+      const fresh = new Map(result.products.map(product => [product.id, toProduct(product)]));
+      let unavailable = false;
+      const next = lines.map(line => {
+        const product = fresh.get(line.product.id);
+        const reference = line.shade ? product?.shades?.find(ref => ref.name === line.shade || ref.id === line.shade) : undefined;
+        if (!product || (line.shade && !reference)) { unavailable = true; return line; }
+        return { ...line, product: { ...product, ...(reference ? { stock: reference.stock, image: reference.images?.[0] ?? product.image } : {}) } };
+      });
+      if (JSON.stringify(next) !== JSON.stringify(lines)) write(next);
+      if (unavailable) setPricingError('Un produit ou une référence n’est plus disponible. Retirez-le du panier pour continuer.');
+    }).catch(() => {
+      if (!cancelled) setPricingError('Impossible de vérifier les prix. Réessayez avant de commander.');
+    }).finally(() => { if (!cancelled) setPricing(false); });
+    return () => { cancelled = true; };
+  }, [ids, isOpen, revision]);
+
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === 'visible') refreshPrices(); };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); };
+  }, [refreshPrices]);
 
   const add = useCallback((product: Product, shade?: string, quantity = 1) => {
     const max = maxQuantity(product);
@@ -112,6 +156,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const clear = useCallback(() => write([]), []);
 
   const value: CartApi = {
+    reductions, pricing, pricingError, refreshPrices,
     items,
     count: items.reduce((sum, l) => sum + l.quantity, 0),
     subtotal: items.reduce((sum, l) => sum + priceToNumber(l.product.price) * l.quantity, 0),

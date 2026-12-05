@@ -1,3 +1,4 @@
+import { reductions } from './reductions.js';
 // Shapes Prisma rows into the exact JSON the admin and storefront already expect.
 // Optional fields are sent as `undefined` (dropped from JSON) rather than null,
 // so React inputs stay controlled.
@@ -231,6 +232,7 @@ export function settings(s: StoreSettings) {
     announcementInterval: s.announcementInterval ?? 6,
     announcementEnabled: s.announcementEnabled,
     freeShippingThreshold: s.freeShippingThreshold,
+    reductions: reductions(s.reductions),
     payments: { COD: s.payCod, BARIDIMOB: s.payBaridimob, CIB: s.payCib },
     socials: { instagram: s.instagram, facebook: s.facebook, tiktok: s.tiktok },
     maintenanceMode: s.maintenanceMode,

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import FreeShippingProgress from '@/components/FreeShippingProgress';
 import Link from 'next/link';
 import { X, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
 import { Product } from '@/data/products';
@@ -35,10 +36,6 @@ export default function CartDrawer({
     0
   );
 
-  const freeShippingThreshold = 9000;
-  const progressPercent = Math.min(100, (subtotal / freeShippingThreshold) * 100);
-  const remainingForFreeShipping = Math.max(0, freeShippingThreshold - subtotal);
-
   return (
     <div className="fixed inset-0 z-50 overflow-hidden">
       {/* Backdrop overlay */}
@@ -65,24 +62,7 @@ export default function CartDrawer({
             </button>
           </div>
 
-          {/* Free Shipping Progress Indicator */}
-          <div className="bg-[#fff5ef] p-4 text-xs">
-            {remainingForFreeShipping > 0 ? (
-              <p className="font-semibold text-black mb-1.5">
-                Plus que <span className="font-bold">{formatDA(remainingForFreeShipping)}</span> pour bénéficier de la <span className="underline font-bold">LIVRAISON GRATUITE</span> !
-              </p>
-            ) : (
-              <p className="font-bold text-[#f05b2a] mb-1.5">
-                Félicitations ! Vous bénéficiez de la LIVRAISON GRATUITE ! 🎉
-              </p>
-            )}
-            <div role="progressbar" aria-label="Progression vers la livraison gratuite" aria-valuemin={0} aria-valuemax={freeShippingThreshold} aria-valuenow={Math.min(subtotal, freeShippingThreshold)} className="w-full bg-white rounded-full h-2 overflow-hidden border border-orange-200">
-              <div
-                className="bg-[#f05b2a] h-full transition-all duration-300"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
-          </div>
+          <FreeShippingProgress subtotal={subtotal} />
 
           {/* Cart Item List */}
           <div className="flex-1 overflow-y-auto p-5 divide-y divide-gray-100">

@@ -127,6 +127,7 @@ export interface ApiBrand {
 }
 
 export interface ShopSettings {
+  reductions?: import('@/lib/reductions').Reductions;
   pages?: import('@/lib/site-pages').PageContent;
   storeName: string;
   contactEmail: string;
@@ -281,6 +282,7 @@ export const shopApi = {
 };
 
 export interface ProductQuery {
+  ids?: string;
   category?: string;
   subcategory?: string;
   brand?: string;

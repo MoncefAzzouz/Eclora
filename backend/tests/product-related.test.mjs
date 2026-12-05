@@ -5,7 +5,8 @@ import { prisma } from '../dist/lib/prisma.js';
 import { shopRouter } from '../dist/routes/storefront.js';
 import { errorHandler } from '../dist/middleware/error.js';
 
-test('recommendations prefer the subcategory, exclude unavailable catalogue entries and send only card content', async () => {
+test('recommendations prefer the subcategory, exclude unavailable catalogue entries and send only card content', async (t) => {
+  const previousSettings = prisma.storeSettings.upsert; prisma.storeSettings.upsert = async () => ({ reductions: {} }); t.after(() => { prisma.storeSettings.upsert = previousSettings; });
   const row = (id, subcategoryId, extra = {}) => ({
     id, slug: id, name: id, status: 'ACTIVE', categoryId: 'skin', subcategoryId,
     price: 1200, stock: 3, images: ['/uploads/main.png', '/uploads/detail.png'],
