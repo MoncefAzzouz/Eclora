@@ -71,9 +71,9 @@ export default function HeroBanner({ onDiscover, banners }: HeroBannerProps) {
 
   return (
     <section ref={root} className="relative w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 mt-3 sm:mt-6">
-      {/* Mobile crops to the model; from sm up the container matches the artwork's
-          native 2172x724 so the full composition stays uncropped. */}
-      <div className="relative isolate flex min-h-[420px] overflow-hidden rounded-2xl bg-black shadow-[0_24px_70px_rgba(0,0,0,0.22)] sm:min-h-0 sm:aspect-[2172/724] sm:rounded-3xl">
+      {/* Keep the copy visible on phones and tablets; wide screens use the
+          artwork’s native 2172x724 composition. */}
+      <div className="relative isolate flex min-h-[420px] overflow-hidden rounded-2xl bg-black shadow-[0_24px_70px_rgba(0,0,0,0.22)] sm:min-h-[400px] sm:aspect-[2172/724] xl:min-h-0 sm:rounded-3xl">
         <picture>
         {mobileImage && <source media="(max-width: 479px)" srcSet={mobileImage.srcSet} sizes={mobileImage.sizes} />}
         <StoreImage
