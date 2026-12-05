@@ -21,6 +21,13 @@ const nextConfig: NextConfig = {
     // Banner and product images may also be URLs pasted from elsewhere.
     remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }],
   },
+  async redirects() {
+    return [{
+      source: "/shop/tout-les-produit",
+      destination: "/shop/tous-les-produits",
+      permanent: true,
+    }];
+  },
   async rewrites() {
     return [
       // Lets the browser call the API with a same-origin path. In production the

@@ -181,7 +181,7 @@ export default function BannersPage() {
                   hint="Format recommandé : 1080 × 1200 px. Affichée sur téléphone. Sans image mobile, l’image ordinateur est utilisée."
                 />
               )}
-              <Field label="Lien" hint={draft.placement === 'HERO' ? 'Le bouton et toute la bannière ouvrent ce lien. Ex : /shop/tout-les-produit' : 'Ex : /shop/parfum ou /product/dior-sauvage'}>
+              <Field label="Lien" hint={draft.placement === 'HERO' ? 'Le bouton et toute la bannière ouvrent ce lien. Ex : /shop/tous-les-produits' : 'Ex : /shop/parfum ou /product/dior-sauvage'}>
                 <Input value={draft.link} onChange={(e) => setDraft({ ...draft, link: e.target.value })} />
               </Field>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

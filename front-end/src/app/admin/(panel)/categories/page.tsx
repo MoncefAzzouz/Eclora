@@ -102,7 +102,7 @@ export default function CategoriesPage() {
         <ul className="divide-y divide-slate-100">
           <li className="flex items-center justify-between gap-4 px-6 py-4">
             <div><strong>Tous les produits</strong><p className="mt-1 text-xs text-slate-500">Toutes les catégories et tous les produits en ligne · Toujours en premier dans le menu</p></div>
-            <Link href="/shop/tout-les-produit" className="shrink-0 text-sm font-semibold text-orange-600 hover:underline">Voir en boutique</Link>
+            <Link href="/shop/tous-les-produits" className="shrink-0 text-sm font-semibold text-orange-600 hover:underline">Voir en boutique</Link>
           </li>
           {data.categories.map((cat, i) => {
             const expanded = open.has(cat.id);

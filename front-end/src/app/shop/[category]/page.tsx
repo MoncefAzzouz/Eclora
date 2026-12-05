@@ -11,7 +11,7 @@ function CategoryListing() {
   const sub = useSearchParams().get('sub') ?? undefined;
   const categories = useCategories();
   const category = categories.find((c) => c.slug === slug);
-  const allProducts = slug === 'tout-les-produit';
+  const allProducts = slug === 'tous-les-produits';
   const subcategory = category?.subcategories.find((s) => s.slug === sub);
 
   const chips = allProducts

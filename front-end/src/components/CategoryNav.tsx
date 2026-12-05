@@ -57,7 +57,7 @@ export default function CategoryNav() {
         <ul className="no-scrollbar flex items-center gap-6 overflow-x-auto whitespace-nowrap py-3.5 text-[14px] font-medium text-black lg:gap-8">
           <li onPointerEnter={(event) => event.pointerType === 'mouse' && close()}>
             <Link
-              href="/shop/tout-les-produit"
+              href="/shop/tous-les-produits"
               onClick={close}
               onFocus={close}
               className="inline-block border-b-2 border-transparent pb-1 uppercase tracking-[0.04em] text-black transition-colors hover:border-black focus-visible:border-black"

@@ -238,7 +238,7 @@ export default function Header({ cartCount, onOpenCart }: HeaderProps) {
             </div>
 
             <div className="flex-1 divide-y divide-gray-100 overflow-y-auto px-4">
-              <Link href="/shop/tout-les-produit" onClick={() => setIsMobileNavOpen(false)} className="block py-3.5 text-[14px] font-bold uppercase tracking-wide">Tous les produits</Link>
+              <Link href="/shop/tous-les-produits" onClick={() => setIsMobileNavOpen(false)} className="block py-3.5 text-[14px] font-bold uppercase tracking-wide">Tous les produits</Link>
               {categories.map((cat) => {
                 const open = openCategory === cat.slug;
                 return (
